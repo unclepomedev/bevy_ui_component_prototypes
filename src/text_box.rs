@@ -6,7 +6,7 @@
 //! - The player asks to go on: [`TextBoxAdvance`]. A click on a [`text_box_click_area`] does
 //!   this; for a key, the app triggers it.
 //! - While the passage is being typed, this shows all of it. Once it is all shown, the box
-//!   triggers [`TextBoxNext`], and the app goes to 1 or closes the box.
+//!   triggers [`TextBoxNext`], and the app inserts the next passage or closes the box.
 //!
 //! One text box at a time is assumed: a click advances every text box there is.
 

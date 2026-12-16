@@ -12,8 +12,8 @@ pub enum TextTone {
     Emphasis,
 }
 
-/// One piece of a [`Passage`].
 #[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum PassageSegment {
     Text {
         text: String,
@@ -71,7 +71,7 @@ impl Passage {
         self
     }
 
-    /// The text segments, in order.
+    /// The text and the tone of each text segment, in order.
     pub fn runs(&self) -> impl Iterator<Item = (&str, TextTone)> {
         self.segments.iter().filter_map(|segment| match segment {
             PassageSegment::Text { text, tone } => Some((text.as_str(), *tone)),
@@ -79,7 +79,7 @@ impl Passage {
         })
     }
 
-    /// All the text without the directions, for a backlog for example.
+    /// All the text, without the directions.
     pub fn plain_text(&self) -> String {
         self.runs().map(|(text, _)| text).collect()
     }

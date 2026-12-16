@@ -37,7 +37,6 @@ impl Plugin for TypewriterPlugin {
     }
 }
 
-/// Plans the reveal of an inserted passage and starts the clock.
 fn start_typing(
     insert: On<Insert<Passage>>,
     mut typewriters: Query<(&Passage, &TypingPace, &mut Typewriter, &mut PlaybackClock)>,

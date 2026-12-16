@@ -62,4 +62,10 @@ mod tests {
         let text = r#"(pages: [(speeker: None, passage: [])])"#;
         assert!(ron_from_str::<Scenario>(text).is_err());
     }
+
+    #[test]
+    fn a_misspelled_field_of_a_text_is_an_error() {
+        let text = r#"(pages: [(speaker: None, passage: [Text(text: "a", tnoe: Emphasis)])])"#;
+        assert!(ron_from_str::<Scenario>(text).is_err());
+    }
 }
