@@ -17,11 +17,19 @@ use bevy_ui_component_prototypes::{
 };
 ```
 
-Modules: `button`, `popup`, `slider`, `stepper`, `select`, `text_field`, `toggle_switch`, `progress`, `scroll_indicator`, `toast`, `tooltip`, `window`, `playback` (a clock, no look), and `common` (types shared by several widgets, such as `ShowsFocus` and `StateColors`).
+Modules: `button`, `popup`, `text_box`, `slider`, `stepper`, `select`, `text_field`, `toggle_switch`, `progress`, `scroll_indicator`, `toast`, `tooltip`, `window`, `playback` (a clock, no look), `typewriter` (typing text out, no look), `scenario` (conversations from files), and `common` (types shared by several widgets, such as `ShowsFocus` and `StateColors`).
 
 ## Behavior
 
 State that every app would rebuild the same way (the lifetime of a toast, the tab order of disabled widgets) is managed by `UiComponentPrototypesPlugin`. State that depends on the app's policy (raising or closing a window) is asked for by an event, and applied by an opt-in plugin such as `WindowDefaultsPlugin`, or by your own observer.
+
+## Scenario
+
+`scenario` plays conversations written in `*.scenario.ron` files on the text box. Add `ScenarioPlugin`, and put a `ScenarioPlayer` on a text box.
+
+```sh
+cargo run --example conversation
+```
 
 ## License
 

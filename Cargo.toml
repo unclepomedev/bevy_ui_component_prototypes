@@ -1,6 +1,6 @@
 [package]
 name = "bevy_ui_component_prototypes"
-version = "0.0.43"
+version = "0.0.44"
 edition = "2024"
 description = "Boilerplate for UI components in Bevy games"
 license = "MIT or Apache-2.0"
@@ -8,11 +8,14 @@ repository = "https://github.com/unclepomedev/bevy_ui_component_prototypes"
 readme = "README.md"
 
 [dependencies]
-bevy = { version = "0.20", default-features = false, features = ["bevy_ui", "bevy_picking", "bevy_ui_widgets", "bevy_log", "bevy_clipboard", "bevy_render"] }
+bevy = { version = "0.20", default-features = false, features = ["bevy_asset", "bevy_ui", "bevy_picking", "bevy_ui_widgets", "bevy_log", "bevy_clipboard", "bevy_render"] }
+ron = "0.12"
+serde = { version = "1", features = ["derive"] }
+unicode-segmentation = "1"
 
 [dev-dependencies]
 bevy_asset_loader = "0.28.1"
-bevy = { version = "0.20", features = ["system_font_discovery", "system_clipboard"] }
+bevy = { version = "0.20", features = ["system_font_discovery", "system_clipboard", "complex_script_segmentation"] }
 
 [lints.rust]
 linker_messages = "allow"

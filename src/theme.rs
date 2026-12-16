@@ -5,6 +5,7 @@ use crate::scroll_indicator::{ScrollIndicatorMetrics, ScrollIndicatorStyle};
 use crate::select::{SelectMetrics, SelectStyle};
 use crate::slider::SliderStyle;
 use crate::stepper::StepperStyle;
+use crate::text_box::{TextBoxMetrics, TextBoxStyle};
 use crate::text_field::{TextFieldMetrics, TextFieldStyle};
 use crate::toast::{ToastMetrics, ToastStyles};
 use crate::toggle_switch::SwitchStyle;
@@ -34,6 +35,8 @@ pub struct Theme {
     pub window_metrics: WindowMetrics,
     pub popup: PopupStyle,
     pub popup_metrics: PopupMetrics,
+    pub text_box: TextBoxStyle,
+    pub text_box_metrics: TextBoxMetrics,
     pub font: FontSource,
     pub font_smoothing: FontSmoothing,
 }
