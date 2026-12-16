@@ -1,0 +1,23 @@
+#![enable(implicit_some)]
+(
+    pages: [
+        (speaker: "案内人", passage: [
+            Text(text: "ようこそ。ここはテキストボックスの確認用の画面です。文字の色は"),
+            Text(text: "強調", tone: Emphasis),
+            Text(text: "や、"),
+            Text(text: "控えめな表示", tone: Muted),
+            Text(text: "に変えられます。長い文章は折り返されますが、表示の途中で行の区切りが動くことはありません。"),
+        ]),
+        (speaker: "旅人", passage: [
+            Text(text: "ここは……"),
+            Pause(10.0),
+            Text(text: "どこ", tone: Emphasis),
+            Text(text: "ですか？"),
+        ]),
+        // A page without a speaker is narration.
+        (passage: [
+            IntervalScale(3.0),
+            Text(text: "返事はなかった。", tone: Muted),
+        ]),
+    ],
+)

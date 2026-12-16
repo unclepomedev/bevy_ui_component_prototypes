@@ -8,6 +8,9 @@
 //! - [`button`], [`slider`], [`stepper`], [`select`], [`text_field`], [`toggle_switch`]
 //! - [`popup`], [`progress`], [`scroll_indicator`], [`toast`], [`tooltip`], [`window`]
 //! - [`playback`]: the clock of what plays over time, which has no look of its own
+//! - [`typewriter`]: reveals text one grapheme at a time, on the playback clock
+//! - [`text_box`]: a box for dialogue, with a speaker and typed text
+//! - [`scenario`]: conversations read from files and played on the text box
 //! - [`common`]: types shared by several widgets (focus ring, state colors, ...)
 //!
 //! # Conventions
@@ -35,15 +38,18 @@ pub mod common;
 pub mod playback;
 pub mod popup;
 pub mod progress;
+pub mod scenario;
 pub mod scroll_indicator;
 pub mod select;
 pub mod slider;
 pub mod stepper;
+pub mod text_box;
 pub mod text_field;
 mod theme;
 pub mod toast;
 pub mod toggle_switch;
 pub mod tooltip;
+pub mod typewriter;
 pub mod window;
 
 pub use crate::theme::{GlobalTheme, Theme};
@@ -58,10 +64,12 @@ use crate::{
     select::SelectStylePlugin,
     slider::SliderStylePlugin,
     stepper::{StepperInputPlugin, StepperStylePlugin},
+    text_box::TextBoxPlugin,
     text_field::TextFieldPlugin,
     toast::ToastPlugin,
     toggle_switch::SwitchStylePlugin,
     tooltip::TooltipPlugin,
+    typewriter::TypewriterPlugin,
     window::WindowStylePlugin,
 };
 use bevy::{
@@ -95,23 +103,24 @@ use bevy::{
 pub struct UiComponentPrototypesPlugin;
 impl Plugin for UiComponentPrototypesPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<GlobalTheme>().add_plugins((
-            ButtonStylePlugin,
-            SwitchStylePlugin,
-            SliderStylePlugin,
-            StepperStylePlugin,
-            StepperInputPlugin,
-            CommonPlugin,
-            ToastPlugin,
-            ProgressStylePlugin,
-            SelectStylePlugin,
-            ScrollIndicatorStylePlugin,
-            TextFieldPlugin,
-            WindowStylePlugin,
-            PopupPlugin,
-            TooltipPlugin,
-            PlaybackPlugin,
-        ));
+        app.init_resource::<GlobalTheme>();
+        app.add_plugins((CommonPlugin, PlaybackPlugin))
+            .add_plugins((
+                ButtonStylePlugin,
+                SwitchStylePlugin,
+                SliderStylePlugin,
+                StepperStylePlugin,
+                StepperInputPlugin,
+                ToastPlugin,
+                ProgressStylePlugin,
+                SelectStylePlugin,
+                ScrollIndicatorStylePlugin,
+                TextFieldPlugin,
+                WindowStylePlugin,
+                PopupPlugin,
+                TooltipPlugin,
+            ));
+        app.add_plugins((TypewriterPlugin, TextBoxPlugin));
     }
 
     fn finish(&self, app: &mut App) {

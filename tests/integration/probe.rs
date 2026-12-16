@@ -17,6 +17,7 @@ use bevy_ui_component_prototypes::{
     },
     slider::{SliderShape, SliderStyle},
     stepper::{StepperFill, StepperShape, StepperStyle},
+    text_box::{TextBoxMetrics, TextBoxStyle},
     text_field::{TextFieldMetrics, TextFieldShape, TextFieldStyle},
     toast::{ToastMetrics, ToastShape, ToastStyle, ToastStyles, ToastVariantId},
     toggle_switch::SwitchStyle,
@@ -30,6 +31,9 @@ use std::collections::HashMap;
 
 pub fn probe_theme() -> Theme {
     Theme {
+        // TODO: impl theme tests for text_box
+        text_box: TextBoxStyle::default(),
+        text_box_metrics: TextBoxMetrics::default(),
         buttons: ButtonStyles {
             base: button_style(0.1),
             named: HashMap::from([
