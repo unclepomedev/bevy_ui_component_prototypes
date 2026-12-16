@@ -1,7 +1,10 @@
-use crate::common::{
-    color::{BORDER, PRIMARY_NORMAL, TEXT_MAIN, TEXT_MUTED},
-    font_size::FONT_SIZE_MD,
-    spacing::{SPACING_MD, SPACING_SM},
+use crate::{
+    common::{
+        color::{BORDER, PRIMARY_NORMAL, TEXT_MAIN, TEXT_MUTED},
+        font_size::FONT_SIZE_MD,
+        spacing::{SPACING_MD, SPACING_SM},
+    },
+    typewriter::TextTone,
 };
 use bevy::prelude::*;
 
@@ -13,10 +16,20 @@ pub struct TextBoxStyle {
     pub bg: Color,
     pub border: Color,
     pub speaker: Color,
-    /// The color of [`TextTone::Normal`](crate::typewriter::TextTone::Normal).
+    /// The color of [`TextTone::Normal`](TextTone::Normal).
     pub fg: Color,
     pub muted: Color,
     pub emphasis: Color,
+}
+
+impl TextBoxStyle {
+    pub(super) fn tone_color(&self, tone: TextTone) -> Color {
+        match tone {
+            TextTone::Normal => self.fg,
+            TextTone::Muted => self.muted,
+            TextTone::Emphasis => self.emphasis,
+        }
+    }
 }
 
 impl Default for TextBoxStyle {
@@ -44,6 +57,15 @@ pub struct TextBoxMetrics {
     pub font_size: FontSize,
     /// The size of the name and of muted text.
     pub small_font_size: FontSize,
+}
+
+impl TextBoxMetrics {
+    pub(super) fn tone_font_size(&self, tone: TextTone) -> FontSize {
+        match tone {
+            TextTone::Muted => self.small_font_size,
+            TextTone::Normal | TextTone::Emphasis => self.font_size,
+        }
+    }
 }
 
 impl Default for TextBoxMetrics {

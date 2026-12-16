@@ -62,6 +62,8 @@ pub(crate) struct TextBoxBody;
 /// lines do not rewrap while the passage is typed.
 #[derive(Component, Clone, Copy)]
 pub(crate) struct RunSpan {
+    /// The [`TextBox`] this span belongs to.
+    pub(crate) text_box: Entity,
     pub(crate) run: usize,
     pub(crate) shown: bool,
 }

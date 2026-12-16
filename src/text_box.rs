@@ -25,7 +25,7 @@ pub use self::{
 
 use self::{
     interact::{advance, advance_on_click},
-    sync::{rebuild_spans, sync_box, sync_text},
+    sync::{rebuild_spans, sync_body_font, sync_frame, sync_name, sync_spans},
 };
 use bevy::{prelude::*, ui::UiSystems};
 
@@ -36,7 +36,13 @@ impl Plugin for TextBoxPlugin {
             .add_observer(advance_on_click)
             .add_systems(
                 PostUpdate,
-                (rebuild_spans, sync_text, sync_box)
+                (
+                    rebuild_spans,
+                    sync_spans,
+                    sync_name,
+                    sync_body_font,
+                    sync_frame,
+                )
                     .chain()
                     .before(UiSystems::Prepare),
             );

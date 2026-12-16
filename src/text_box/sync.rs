@@ -1,23 +1,14 @@
-use super::{
-    components::{RunSpan, Speaker, TextBox, TextBoxBody, TextBoxName},
-    style::TextBoxStyle,
-};
+use super::components::{RunSpan, Speaker, TextBox, TextBoxBody, TextBoxName};
 use crate::{
     Theme,
     common::{layout::write_changed, picking::pass_through, theme_lookup::ThemeLookup},
     playback::PlaybackClock,
-    typewriter::{Passage, TextTone, Typewriter},
+    typewriter::{Passage, Typewriter},
 };
 use bevy::prelude::*;
 
 type Replaced<'w, 's> =
-    Query<'w, 's, (&'static Passage, &'static Children), (With<TextBox>, Changed<Passage>)>;
-type Bodies<'w, 's> = Query<
-    'w,
-    's,
-    (&'static mut TextFont, Option<&'static Children>),
-    (With<TextBoxBody>, Without<RunSpan>),
->;
+    Query<'w, 's, (Entity, &'static Passage, &'static Children), (With<TextBox>, Changed<Passage>)>;
 
 /// Replaces the spans of each box that was given another passage.
 pub(super) fn rebuild_spans(
@@ -25,14 +16,18 @@ pub(super) fn rebuild_spans(
     bodies: Query<(), With<TextBoxBody>>,
     mut commands: Commands,
 ) {
-    for (passage, children) in &boxes {
+    for (text_box, passage, children) in &boxes {
         for body in children.iter().filter(|child| bodies.contains(*child)) {
             commands.entity(body).despawn_children();
             commands.entity(body).with_children(|body| {
                 for run in 0..passage.runs().count() {
                     for shown in [true, false] {
                         body.spawn((
-                            RunSpan { run, shown },
+                            RunSpan {
+                                text_box,
+                                run,
+                                shown,
+                            },
                             TextSpan::default(),
                             TextColor(Color::NONE),
                             pass_through(),
@@ -44,104 +39,90 @@ pub(super) fn rebuild_spans(
     }
 }
 
-fn tone_color(style: &TextBoxStyle, tone: TextTone) -> Color {
-    match tone {
-        TextTone::Normal => style.fg,
-        TextTone::Muted => style.muted,
-        TextTone::Emphasis => style.emphasis,
-    }
-}
-
-type Spans<'w, 's> = Query<
-    'w,
-    's,
-    (
-        &'static RunSpan,
-        &'static mut TextSpan,
-        &'static mut TextColor,
-        &'static mut TextFont,
-    ),
->;
-
 /// Writes how far each passage is typed, in the colors and fonts of its theme.
-pub(super) fn sync_text(
+pub(super) fn sync_spans(
     lookup: ThemeLookup,
-    boxes: Query<(Entity, &Passage, &Typewriter, &PlaybackClock, &Children), With<TextBox>>,
-    mut bodies: Bodies,
-    mut spans: Spans,
+    boxes: Query<(&Passage, &Typewriter, &PlaybackClock), With<TextBox>>,
+    mut spans: Query<(&RunSpan, &mut TextSpan, &mut TextColor, &mut TextFont)>,
 ) {
-    for (entity, passage, typewriter, clock, children) in &boxes {
-        let theme = lookup.for_entity(entity);
-        let metrics = &theme.text_box_metrics;
-        let runs: Vec<(&str, TextTone)> = passage.runs().collect();
-        let lengths = typewriter.shown_lengths(clock);
+    for (part, mut text, mut color, mut font) in &mut spans {
+        let Ok((passage, typewriter, clock)) = boxes.get(part.text_box) else {
+            continue;
+        };
+        let Some((run, tone)) = passage.runs().nth(part.run) else {
+            continue;
+        };
+        let Some(&length) = typewriter.shown_lengths(clock).get(part.run) else {
+            continue;
+        };
+        let theme = lookup.for_entity(part.text_box);
 
-        for child in children.iter() {
-            let Ok((mut font, body_spans)) = bodies.get_mut(child) else {
-                continue;
-            };
-            write_font(&mut font, theme, metrics.font_size);
-            for span in body_spans.into_iter().flat_map(|c| c.iter()) {
-                let Ok((part, mut text, mut color, mut font)) = spans.get_mut(span) else {
-                    continue;
-                };
-                let (Some(&(run, tone)), Some(&length)) =
-                    (runs.get(part.run), lengths.get(part.run))
-                else {
-                    continue;
-                };
-                let (shown, hidden) = run.split_at(length);
-                let want = if part.shown { shown } else { hidden };
-                if text.0 != want {
-                    text.0 = want.to_owned();
-                }
-                let size = if tone == TextTone::Muted {
-                    metrics.small_font_size
-                } else {
-                    metrics.font_size
-                };
-                write_font(&mut font, theme, size);
-                color.set_if_neq(TextColor(if part.shown {
-                    tone_color(&theme.text_box, tone)
-                } else {
-                    Color::NONE
-                }));
-            }
+        let (shown, hidden) = run.split_at(length);
+        let want = if part.shown { shown } else { hidden };
+        if text.0 != want {
+            text.0 = want.to_owned();
         }
+        write_font(
+            &mut font,
+            theme,
+            theme.text_box_metrics.tone_font_size(tone),
+        );
+        // The unseen rest is laid out too, so it is transparent.
+        color.set_if_neq(TextColor(if part.shown {
+            theme.text_box.tone_color(tone)
+        } else {
+            Color::NONE
+        }));
     }
 }
-
-type Boxes<'w, 's> = Query<
-    'w,
-    's,
-    (
-        Entity,
-        &'static Speaker,
-        &'static Children,
-        &'static mut BackgroundColor,
-        &'static mut BorderColor,
-        &'static mut Node,
-    ),
-    (With<TextBox>, Without<TextBoxName>),
->;
-type Names<'w, 's> = Query<
-    'w,
-    's,
-    (
-        &'static mut Text,
-        &'static mut TextColor,
-        &'static mut TextFont,
-        &'static mut Node,
-    ),
-    With<TextBoxName>,
->;
 
 /// Shown in the name line when nobody speaks, so that the line is as high as with a name.
 const NO_NAME: &str = "\u{00A0}";
 
-/// Writes the frame of each box and the name of its speaker.
-pub(super) fn sync_box(lookup: ThemeLookup, mut boxes: Boxes, mut names: Names) {
-    for (entity, speaker, children, mut bg, mut border, mut node) in &mut boxes {
+/// Writes the name of the speaker, in the color and font of its theme.
+pub(super) fn sync_name(
+    lookup: ThemeLookup,
+    speakers: Query<&Speaker, With<TextBox>>,
+    mut names: Query<(&ChildOf, &mut Text, &mut TextColor, &mut TextFont), With<TextBoxName>>,
+) {
+    for (child_of, mut text, mut color, mut font) in &mut names {
+        let owner = child_of.parent();
+        let Ok(speaker) = speakers.get(owner) else {
+            continue;
+        };
+        let theme = lookup.for_entity(owner);
+        // An empty text has no height, so the name line keeps its place with a blank.
+        let name = speaker.name.as_deref().unwrap_or(NO_NAME);
+        if text.0 != name {
+            text.0 = name.to_owned();
+        }
+        color.set_if_neq(TextColor(theme.text_box.speaker));
+        write_font(&mut font, theme, theme.text_box_metrics.small_font_size);
+    }
+}
+
+/// Writes the font of the text that holds the spans of the passage.
+pub(super) fn sync_body_font(
+    lookup: ThemeLookup,
+    boxes: Query<(), With<TextBox>>,
+    mut bodies: Query<(&ChildOf, &mut TextFont), With<TextBoxBody>>,
+) {
+    for (child_of, mut font) in &mut bodies {
+        let owner = child_of.parent();
+        if !boxes.contains(owner) {
+            continue;
+        }
+        let theme = lookup.for_entity(owner);
+        write_font(&mut font, theme, theme.text_box_metrics.font_size);
+    }
+}
+
+/// Writes the frame of each box.
+pub(super) fn sync_frame(
+    lookup: ThemeLookup,
+    mut boxes: Query<(Entity, &mut BackgroundColor, &mut BorderColor, &mut Node), With<TextBox>>,
+) {
+    for (entity, mut bg, mut border, mut node) in &mut boxes {
         let theme = lookup.for_entity(entity);
         let style = &theme.text_box;
         let metrics = &theme.text_box_metrics;
@@ -167,21 +148,6 @@ pub(super) fn sync_box(lookup: ThemeLookup, mut boxes: Boxes, mut names: Names) 
             border,
             border_radius
         );
-
-        for child in children.iter() {
-            let Ok((mut text, mut color, mut font, mut node)) = names.get_mut(child) else {
-                continue;
-            };
-            let name = speaker.name.as_deref().unwrap_or(NO_NAME);
-            if text.0 != name {
-                text.0 = name.to_owned();
-            }
-            if node.display != Display::Flex {
-                node.display = Display::Flex;
-            }
-            color.set_if_neq(TextColor(style.speaker));
-            write_font(&mut font, theme, metrics.small_font_size);
-        }
     }
 }
 
