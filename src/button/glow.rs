@@ -13,7 +13,7 @@ pub(crate) struct ButtonGlowPaint<'w, 's> {
 }
 
 impl ButtonGlowPaint<'_, '_> {
-    /// Sets the shadow for `color`, or removes the crate's own when there is no glow. The app's own `BoxShadow` is left alone.
+    /// Sets the shadow for `color`, or removes the crate's own when there is no glow. A `BoxShadow` the crate did not write is never touched.
     pub(crate) fn apply(&mut self, button: Entity, glow: Option<&ButtonGlow>, color: Color) {
         let Ok((shadow, managed)) = self.shadows.get_mut(button) else {
             return;
@@ -23,11 +23,9 @@ impl ButtonGlowPaint<'_, '_> {
             .map(|glow| BoxShadow::new(color, Val::ZERO, Val::ZERO, glow.spread, glow.blur));
         match (want, shadow) {
             (Some(want), Some(mut shadow)) => {
-                if *shadow != want {
+                // A shadow the crate did not write is the app's.
+                if managed && *shadow != want {
                     *shadow = want;
-                }
-                if !managed {
-                    self.commands.entity(button).try_insert(ManagedGlow);
                 }
             }
             (Some(want), None) => {

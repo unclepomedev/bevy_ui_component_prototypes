@@ -65,6 +65,23 @@ fn the_glow_follows_the_state_and_a_transparent_state_has_no_shadow() {
 }
 
 #[test]
+fn a_lit_glow_does_not_replace_the_apps_own_shadow() {
+    let mut app = test_app();
+    let mut theme = probe_theme();
+    primary_mut(&mut theme).glow = Some(hover_glow());
+    app.insert_resource(GlobalTheme(theme));
+    let button = spawn_primary(&mut app);
+    let own = BoxShadow::new(Color::BLACK, px(4), px(4), px(0), px(8));
+    app.world_mut().entity_mut(button).insert(own.clone());
+
+    for state in [PickingInteraction::Hovered, PickingInteraction::None] {
+        app.world_mut().entity_mut(button).insert(state);
+        app.update();
+        assert_eq!(shadow(&app, button), Some(own.clone()));
+    }
+}
+
+#[test]
 fn a_style_without_a_glow_leaves_the_apps_own_shadow_alone() {
     let mut app = test_app();
     let button = spawn_primary(&mut app);
