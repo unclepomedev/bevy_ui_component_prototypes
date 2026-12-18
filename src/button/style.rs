@@ -38,6 +38,19 @@ impl SlicedImage {
     }
 }
 
+/// An outer glow around a button, drawn as a [`BoxShadow`] without offset.
+///
+/// `color` picks the glow of each state; a fully transparent color (`Color::NONE`) means no glow in
+/// that state, so a button can glow only while it is hovered or focused.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ButtonGlow {
+    pub color: StateColors,
+    /// How far the glow grows outward before it blurs.
+    pub spread: Val,
+    /// How soft the edge of the glow is.
+    pub blur: Val,
+}
+
 /// Border width and corner radius of a button, in pixels.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ButtonShape {
@@ -54,10 +67,16 @@ impl Default for ButtonShape {
     }
 }
 
-/// The footprint of a button: its height, inner padding and gap, label font size and icon box.
+/// The footprint of a button: its size, inner padding and gap, label font size and icon box.
 /// They are meant to scale together.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ButtonMetrics {
+    /// The width of the button. Set it here instead of giving the button a `Node` of its own: a `Node`
+    /// that you spawn replaces the one `icon_button` brings, with its centered content.
+    ///
+    /// `Val::Auto` leaves the width of the node alone, so that a widget that holds buttons (a popup)
+    /// or an app that sizes them can keep doing so. It does not reset a width that an earlier size wrote.
+    pub width: Val,
     pub height: Val,
     pub padding: UiRect,
     pub column_gap: Val,
@@ -68,6 +87,7 @@ pub struct ButtonMetrics {
 impl Default for ButtonMetrics {
     fn default() -> Self {
         Self {
+            width: Val::Auto,
             height: Val::Px(80.0),
             padding: UiRect::axes(SPACING_LG, SPACING_SM),
             column_gap: SPACING_SM,
@@ -112,6 +132,8 @@ pub struct ButtonStyle {
     /// With a `surface`, the color under it, which shows where the image is transparent.
     /// `None` leaves that transparent. Without a `surface`, `bg` is the background and this is unused.
     pub fill: Option<StateColors>,
+    /// An outer glow, per state. `None` leaves the button's `BoxShadow` alone.
+    pub glow: Option<ButtonGlow>,
 }
 
 impl ButtonStyle {
@@ -129,6 +151,7 @@ impl ButtonStyle {
             },
             surface: None,
             fill: None,
+            glow: None,
         }
     }
 }
@@ -183,6 +206,7 @@ impl Default for ButtonStyles {
             shape: ButtonShape::default(),
             surface: None,
             fill: None,
+            glow: None,
         };
         let neutral = solid(BG_NORMAL, BG_HOVERED, BG_PRESSED);
         Self {
@@ -218,6 +242,8 @@ pub(crate) struct ButtonLook {
     /// Color of the content marked `ButtonAccent`; `fg` when the style has no accent.
     pub(crate) accent: Color,
     pub(crate) ring: FocusRing,
+    /// Color of the glow: `Color::NONE` when the style has none, or none in this state.
+    pub(crate) glow: Color,
 }
 
 impl ButtonStyle {
@@ -241,6 +267,7 @@ impl ButtonStyle {
             } else {
                 FocusRing::NONE
             },
+            glow: self.glow.map_or(Color::NONE, |glow| glow.color.pick(state)),
         }
     }
 }
@@ -316,6 +343,25 @@ mod tests {
             style.look(VisualState::Disabled, true).ring.color,
             FocusRing::NONE.color
         );
+    }
+
+    #[test]
+    fn a_glow_is_picked_per_state_and_absent_without_one() {
+        let mut style = style(None);
+        assert_eq!(style.look(VisualState::Focused, true).glow, Color::NONE);
+
+        let lit = Color::srgb(1.0, 0.3, 0.7);
+        style.glow = Some(ButtonGlow {
+            color: StateColors {
+                normal: Color::NONE,
+                focused: lit,
+                ..StateColors::uniform(Color::NONE)
+            },
+            spread: Val::Px(1.0),
+            blur: Val::Px(12.0),
+        });
+        assert_eq!(style.look(VisualState::Normal, false).glow, Color::NONE);
+        assert_eq!(style.look(VisualState::Focused, true).glow, lit);
     }
 
     #[test]

@@ -43,6 +43,7 @@ pub fn probe_theme() -> Theme {
         },
         button_sizes: ButtonSizes {
             base: ButtonMetrics {
+                width: Val::Auto,
                 height: Val::Px(70.0),
                 padding: UiRect::all(Val::Px(5.0)),
                 column_gap: Val::Px(6.0),
@@ -125,6 +126,7 @@ pub fn probe_theme() -> Theme {
         },
         select_metrics: SelectMetrics {
             trigger: ButtonMetrics {
+                width: Val::Auto,
                 height: Val::Px(61.0),
                 padding: UiRect::all(Val::Px(4.0)),
                 column_gap: Val::Px(5.0),
@@ -287,6 +289,7 @@ fn button_style(seed: f32) -> ButtonStyle {
         },
         surface: None,
         fill: None,
+        glow: None,
     }
 }
 
