@@ -1,5 +1,6 @@
 mod content;
 mod dashed;
+mod glow;
 mod icon_button;
 mod layout;
 mod size;
@@ -8,20 +9,21 @@ mod surface;
 mod variant;
 
 pub use self::{
-    content::{ButtonAccent, ButtonIcon, ButtonLabel, KeepFontSize},
+    content::{ButtonAccent, ButtonIcon, ButtonLabel, KeepFontSize, KeepIconSize},
     dashed::DashedFrame,
     icon_button::{IconButton, IconButtonBuilder, icon_button},
     size::ButtonSize,
     style::{
-        ButtonMetrics, ButtonShape, ButtonSizeId, ButtonSizes, ButtonStyle, ButtonStyles,
-        ButtonVariantId, SlicedImage,
+        ButtonGlow, ButtonMetrics, ButtonShape, ButtonSizeId, ButtonSizes, ButtonStyle,
+        ButtonStyles, ButtonVariantId, SlicedImage,
     },
     variant::ButtonVariant,
 };
 
 pub(crate) use self::{
     content::ButtonContent,
-    layout::{button_node, write_button_layout},
+    glow::ButtonGlowPaint,
+    layout::{button_node, write_button_layout, write_button_width},
     surface::ButtonSurface,
 };
 
@@ -80,7 +82,9 @@ fn sync_button_style(
             &mut button.outline,
         );
         if let (Some(metrics), Some(node)) = (metrics, button.node.as_mut()) {
-            write_button_layout(node, &button_node(metrics, &style.shape));
+            let want = button_node(metrics, &style.shape);
+            write_button_layout(node, &want);
+            write_button_width(node, &want);
         }
         parts.paint(entity, style, &look, metrics, theme);
     }
@@ -144,6 +148,7 @@ type ChangedButtons<'w, 's> = Query<
 pub(crate) struct ButtonParts<'w, 's> {
     content: ButtonContent<'w, 's>,
     surface: ButtonSurface<'w, 's>,
+    glow: ButtonGlowPaint<'w, 's>,
 }
 
 impl ButtonParts<'_, '_> {
@@ -157,6 +162,7 @@ impl ButtonParts<'_, '_> {
     ) {
         self.surface
             .apply(button, style.surface.as_ref(), look.tint);
+        self.glow.apply(button, style.glow.as_ref(), look.glow);
         self.content
             .apply(button, look.fg, look.accent, metrics, theme);
     }

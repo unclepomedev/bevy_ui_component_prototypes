@@ -246,6 +246,7 @@ fn spawn_sized(app: &mut App, size: impl Into<ButtonSize>) -> Entity {
 /// The `ROW` size of `roomy_theme`: every field differs from the probe theme's base size.
 fn roomy_row() -> ButtonMetrics {
     ButtonMetrics {
+        width: Val::Auto,
         height: Val::Px(33.0),
         padding: UiRect::all(Val::Px(3.0)),
         column_gap: Val::Px(3.0),
@@ -308,4 +309,73 @@ fn icon_size(app: &App, button: Entity) -> Node {
         .find(|child| world.get::<ImageNode>(*child).is_some())
         .map(|icon| world.get::<Node>(icon).unwrap().clone())
         .expect("button has an icon child")
+}
+
+#[test]
+fn the_width_of_the_size_is_written_and_follows_a_change_of_size_while_auto_leaves_it_alone() {
+    let mut app = test_app();
+    let mut theme = probe_theme();
+    theme.button_sizes.named.insert(
+        ROW,
+        ButtonMetrics {
+            width: Val::Px(300.0),
+            ..roomy_row()
+        },
+    );
+    theme.button_sizes.named.insert(
+        OTHER,
+        ButtonMetrics {
+            width: Val::Px(200.0),
+            ..roomy_row()
+        },
+    );
+    app.insert_resource(GlobalTheme(theme));
+    let button = spawn_sized(&mut app, ROW);
+
+    app.update();
+    assert_eq!(node(&app, button).width, Val::Px(300.0));
+
+    app.world_mut()
+        .entity_mut(button)
+        .insert(ButtonSize::Named(OTHER));
+    app.update();
+    assert_eq!(node(&app, button).width, Val::Px(200.0));
+
+    // `Auto` has no say: the width the app gave the node stays.
+    let own = app
+        .world_mut()
+        .spawn((icon_button()
+            .label("own")
+            .size(ButtonSizeId::new("none"))
+            .build(),))
+        .id();
+    app.world_mut().get_mut::<Node>(own).unwrap().width = Val::Px(123.0);
+    app.update();
+    assert_eq!(node(&app, own).width, Val::Px(123.0));
+}
+
+#[test]
+fn writing_the_width_leaves_the_alignment_of_a_nodes_own_content_alone() {
+    let mut app = test_app();
+    let mut theme = probe_theme();
+    theme.button_sizes.base.width = Val::Px(300.0);
+    app.insert_resource(GlobalTheme(theme));
+    let button = app
+        .world_mut()
+        .spawn((
+            icon_button().label("card").build(),
+            Node {
+                flex_direction: FlexDirection::Column,
+                align_items: AlignItems::Start,
+                ..default()
+            },
+        ))
+        .id();
+
+    app.update();
+
+    let node = node(&app, button);
+    assert_eq!(node.width, Val::Px(300.0));
+    assert_eq!(node.flex_direction, FlexDirection::Column);
+    assert_eq!(node.align_items, AlignItems::Start);
 }

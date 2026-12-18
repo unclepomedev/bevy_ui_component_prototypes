@@ -5,6 +5,7 @@ use bevy::prelude::*;
 /// The layout of a button: what the size and the shape decide.
 pub(crate) fn button_node(metrics: &ButtonMetrics, shape: &ButtonShape) -> Node {
     Node {
+        width: metrics.width,
         height: metrics.height,
         padding: metrics.padding,
         column_gap: metrics.column_gap,
@@ -13,6 +14,13 @@ pub(crate) fn button_node(metrics: &ButtonMetrics, shape: &ButtonShape) -> Node 
         align_items: AlignItems::Center,
         justify_content: JustifyContent::Center,
         ..layout::row_center()
+    }
+}
+
+/// Writes the width unless it is `Val::Auto`. Not part of `write_button_layout`, which the select trigger shares.
+pub(crate) fn write_button_width(node: &mut Mut<Node>, want: &Node) {
+    if want.width != Val::Auto {
+        write_changed!(node, want, width);
     }
 }
 

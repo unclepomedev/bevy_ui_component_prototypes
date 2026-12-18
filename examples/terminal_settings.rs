@@ -130,6 +130,7 @@ fn terminal_theme() -> Theme {
             named: HashMap::from([(
                 ROW,
                 ButtonMetrics {
+                    width: Val::Auto,
                     height: px(28),
                     padding: UiRect::ZERO,
                     column_gap: px(8),

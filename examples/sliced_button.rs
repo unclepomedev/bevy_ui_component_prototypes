@@ -180,6 +180,7 @@ fn sliced_theme(assets: &Assets) -> Theme {
             shape: ButtonShape::default(),
             surface: Some(surface.clone()),
             fill: None,
+            glow: None,
         }
     };
     Theme {

@@ -10,6 +10,7 @@
 //!   5. [N] spawns a new button inside the panel at runtime. It must appear already styled with the panel's theme (no unstyled flash).
 //!   6. Tab moves keyboard focus between buttons, and a focus ring appears around the focused one;
 //!      Enter / Space on it emits `Activate`. Clicking a button hides the ring again.
+//!   7. "Gold" glows only while hovered (`ButtonStyle::glow`), and the glow disappears when the pointer leaves.
 
 use bevy::{
     input::common_conditions::input_just_pressed,
@@ -20,7 +21,8 @@ use bevy::{
 };
 use bevy_ui_component_prototypes::{
     GlobalTheme, Theme, UiComponentPrototypesPlugin,
-    button::{ButtonVariantId, icon_button},
+    button::{ButtonGlow, ButtonVariantId, icon_button},
+    common::StateColors,
 };
 
 /// Marker that identifies which button emitted an `Activate` event.
@@ -97,7 +99,7 @@ fn setup(mut commands: Commands) {
         });
 }
 
-/// A variant of the app's own: the neutral style with only the text colors changed.
+/// A variant of the app's own: the neutral style with the text colors changed, and a glow on hover.
 const GOLD: ButtonVariantId = ButtonVariantId::new("gold");
 
 fn with_gold(mut theme: Theme) -> Theme {
@@ -105,6 +107,14 @@ fn with_gold(mut theme: Theme) -> Theme {
     style.fg.normal = Color::srgb(1.0, 0.85, 0.3);
     style.fg.hovered = Color::srgb(1.0, 0.95, 0.6);
     style.fg.pressed = Color::srgb(0.8, 0.65, 0.2);
+    style.glow = Some(ButtonGlow {
+        color: StateColors {
+            hovered: Color::srgba(1.0, 0.85, 0.3, 0.5),
+            ..StateColors::uniform(Color::NONE)
+        },
+        spread: Val::Px(0.0),
+        blur: Val::Px(12.0),
+    });
     theme.buttons.named.insert(GOLD, style);
     theme
 }

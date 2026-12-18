@@ -11,6 +11,7 @@ use bevy_ui_component_prototypes::{
 mod accent;
 mod behavior;
 mod focus;
+mod glow;
 mod initial_style;
 mod interaction_states;
 mod size_shape;

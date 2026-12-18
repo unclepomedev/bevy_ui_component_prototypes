@@ -27,6 +27,11 @@ pub struct ButtonIcon;
 #[component(on_remove = restyle_owner)]
 pub struct KeepFontSize;
 
+/// On a [`ButtonIcon`]: keeps the icon's own size instead of making it a square of `icon_size`.
+#[derive(Component, Clone, Default)]
+#[component(on_remove = restyle_owner)]
+pub struct KeepIconSize;
+
 /// On a [`ButtonLabel`] or a [`ButtonIcon`]: the button colors it with the style's
 /// [`accent`](super::ButtonStyle::accent) instead of `fg`, so one part of the content can stand
 /// out, such as the chevron of a card. A style without an accent colors it with `fg` as usual.
@@ -71,6 +76,7 @@ struct LabelRow {
 struct IconRow {
     image: &'static mut ImageNode,
     node: &'static mut Node,
+    keeps_size: Has<KeepIconSize>,
     accented: Has<ButtonAccent>,
 }
 
@@ -109,7 +115,9 @@ impl ButtonContent<'_, '_> {
                 if icon.image.color != color {
                     icon.image.color = color;
                 }
-                if let Some(metrics) = metrics {
+                if let Some(metrics) = metrics
+                    && !icon.keeps_size
+                {
                     let side = Val::Px(metrics.icon_size);
                     if icon.node.width != side {
                         icon.node.width = side;

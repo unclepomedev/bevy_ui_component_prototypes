@@ -1,6 +1,6 @@
 [package]
 name = "bevy_ui_component_prototypes"
-version = "0.0.44"
+version = "0.0.45"
 edition = "2024"
 description = "Boilerplate for UI components in Bevy games"
 license = "MIT or Apache-2.0"
@@ -14,7 +14,7 @@ serde = { version = "1", features = ["derive"] }
 unicode-segmentation = "1"
 
 [dev-dependencies]
-bevy_asset_loader = "0.28.1"
+bevy_asset_loader = "0.28"
 bevy = { version = "0.20", features = ["system_font_discovery", "system_clipboard", "complex_script_segmentation"] }
 
 [lints.rust]
