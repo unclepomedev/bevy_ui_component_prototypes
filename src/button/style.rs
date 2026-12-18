@@ -38,16 +38,13 @@ impl SlicedImage {
     }
 }
 
-/// An outer glow around a button, drawn as a [`BoxShadow`] without offset.
-///
-/// `color` picks the glow of each state; a fully transparent color (`Color::NONE`) means no glow in
-/// that state, so a button can glow only while it is hovered or focused.
+/// An outer glow around a button, drawn as a [`BoxShadow`]. A transparent color means no glow in that state.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ButtonGlow {
     pub color: StateColors,
-    /// How far the glow grows outward before it blurs.
+    /// How far the glow grows before it blurs.
     pub spread: Val,
-    /// How soft the edge of the glow is.
+    /// Softness of the edge.
     pub blur: Val,
 }
 
@@ -71,11 +68,8 @@ impl Default for ButtonShape {
 /// They are meant to scale together.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ButtonMetrics {
-    /// The width of the button. Set it here instead of giving the button a `Node` of its own: a `Node`
-    /// that you spawn replaces the one `icon_button` brings, with its centered content.
-    ///
-    /// `Val::Auto` leaves the width of the node alone, so that a widget that holds buttons (a popup)
-    /// or an app that sizes them can keep doing so. It does not reset a width that an earlier size wrote.
+    /// `Val::Auto` leaves the node's width alone. Set the width here, not on a `Node` you spawn with the
+    /// button: that replaces the `Node` of `icon_button`, which centers its content.
     pub width: Val,
     pub height: Val,
     pub padding: UiRect,
@@ -242,7 +236,7 @@ pub(crate) struct ButtonLook {
     /// Color of the content marked `ButtonAccent`; `fg` when the style has no accent.
     pub(crate) accent: Color,
     pub(crate) ring: FocusRing,
-    /// Color of the glow: `Color::NONE` when the style has none, or none in this state.
+    /// `Color::NONE` for no glow.
     pub(crate) glow: Color,
 }
 

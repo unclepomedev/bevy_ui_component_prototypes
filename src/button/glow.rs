@@ -1,7 +1,7 @@
 use super::style::ButtonGlow;
 use bevy::{color::Alpha, ecs::system::SystemParam, prelude::*};
 
-/// On a button whose `BoxShadow` the crate writes, so that a style without a glow removes only its own.
+/// Marks a `BoxShadow` written by the crate, so that only that one is removed.
 #[derive(Component)]
 pub(crate) struct ManagedGlow;
 
@@ -13,8 +13,7 @@ pub(crate) struct ButtonGlowPaint<'w, 's> {
 }
 
 impl ButtonGlowPaint<'_, '_> {
-    /// A style with no `glow`, or a transparent `color`, leaves no shadow of the crate's on the button.
-    /// A `BoxShadow` the app put there itself is left alone while the style has no `glow`.
+    /// Sets the shadow for `color`, or removes the crate's own when there is no glow. The app's own `BoxShadow` is left alone.
     pub(crate) fn apply(&mut self, button: Entity, glow: Option<&ButtonGlow>, color: Color) {
         let Ok((shadow, managed)) = self.shadows.get_mut(button) else {
             return;

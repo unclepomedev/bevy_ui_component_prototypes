@@ -17,9 +17,7 @@ pub(crate) fn button_node(metrics: &ButtonMetrics, shape: &ButtonShape) -> Node 
     }
 }
 
-/// Writes the width that `button_node` decides, only where it changed; `Val::Auto` means no say.
-///
-/// Apart from `write_button_layout` because the select trigger shares that one and keeps a width of its own.
+/// Writes the width unless it is `Val::Auto`. Not part of `write_button_layout`, which the select trigger shares.
 pub(crate) fn write_button_width(node: &mut Mut<Node>, want: &Node) {
     if want.width != Val::Auto {
         write_changed!(node, want, width);

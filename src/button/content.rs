@@ -27,8 +27,7 @@ pub struct ButtonIcon;
 #[component(on_remove = restyle_owner)]
 pub struct KeepFontSize;
 
-/// On a [`ButtonIcon`]: the button colors the image but leaves its width and height alone, instead of
-/// making it a square of `icon_size`. For an image that is not square, such as an ornament.
+/// On a [`ButtonIcon`]: keeps the icon's own size instead of making it a square of `icon_size`.
 #[derive(Component, Clone, Default)]
 #[component(on_remove = restyle_owner)]
 pub struct KeepIconSize;
