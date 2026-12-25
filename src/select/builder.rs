@@ -128,6 +128,7 @@ impl<V: SelectKey> SelectBuilder<V> {
     }
 
     /// Adds `bundle` to the row entity of every option. Can be called more than once.
+    /// The bundle must not change the hierarchy (e.g. `ChildOf`): the select owns its rows.
     pub fn row_bundle(mut self, bundle: impl Bundle + Clone) -> Self {
         self.row_extras.push(extra(bundle));
         self
