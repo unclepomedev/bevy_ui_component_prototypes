@@ -14,6 +14,15 @@ use bevy::{
 };
 use std::sync::Arc;
 
+/// Adds a bundle to a part of the select. A `Fn`, as one is applied to every row.
+type Extra = Box<dyn Fn(&mut EntityWorldMut) + Send + Sync>;
+
+fn extra<B: Bundle + Clone>(bundle: B) -> Extra {
+    Box::new(move |entity: &mut EntityWorldMut| {
+        entity.insert(bundle.clone());
+    })
+}
+
 /// A select over the values of type `V`. Nothing is chosen at first.
 pub fn select<V: SelectKey>() -> SelectBuilder<V> {
     SelectBuilder {
@@ -22,6 +31,8 @@ pub fn select<V: SelectKey>() -> SelectBuilder<V> {
         disabled: Vec::new(),
         placeholder: None,
         selected: None,
+        trigger_extras: Vec::new(),
+        row_extras: Vec::new(),
     }
 }
 
@@ -31,6 +42,8 @@ pub struct SelectBuilder<V: SelectKey> {
     disabled: Vec<bool>,
     placeholder: Option<LabelSpawner>,
     selected: Option<V>,
+    trigger_extras: Vec<Extra>,
+    row_extras: Vec<Extra>,
 }
 
 fn spawner<L: Bundle + Clone>(label: L) -> LabelSpawner {
@@ -108,6 +121,18 @@ impl<V: SelectKey> SelectBuilder<V> {
         self
     }
 
+    /// Adds `bundle` to the trigger entity. Can be called more than once.
+    pub fn trigger_bundle(mut self, bundle: impl Bundle + Clone) -> Self {
+        self.trigger_extras.push(extra(bundle));
+        self
+    }
+
+    /// Adds `bundle` to the row entity of every option. Can be called more than once.
+    pub fn row_bundle(mut self, bundle: impl Bundle + Clone) -> Self {
+        self.row_extras.push(extra(bundle));
+        self
+    }
+
     pub fn build(self) -> impl Bundle {
         let Self {
             values,
@@ -115,6 +140,8 @@ impl<V: SelectKey> SelectBuilder<V> {
             disabled,
             placeholder,
             selected,
+            trigger_extras,
+            row_extras,
         } = self;
         let option_labels = labels.clone();
         let request = choice_request(values.clone());
@@ -128,15 +155,19 @@ impl<V: SelectKey> SelectBuilder<V> {
                 placeholder,
             },
             Children::spawn(SpawnWith(move |parent: &mut RelatedSpawner<ChildOf>| {
-                spawn_trigger(parent);
-                spawn_popup(parent, &option_labels, &disabled);
+                spawn_trigger(parent, &trigger_extras);
+                spawn_popup(parent, &option_labels, &disabled, &row_extras);
             })),
         )
     }
 }
 
-fn spawn_trigger(parent: &mut RelatedSpawner<ChildOf>) {
-    parent.spawn(SelectTrigger).with_children(|trigger| {
+fn spawn_trigger(parent: &mut RelatedSpawner<ChildOf>, extras: &[Extra]) {
+    let mut entity = parent.spawn(SelectTrigger);
+    for extra in extras {
+        extra(&mut entity);
+    }
+    entity.with_children(|trigger| {
         trigger.spawn((SelectContent, content_node(), pass_through()));
         trigger.spawn((
             SelectArrow,
@@ -147,13 +178,21 @@ fn spawn_trigger(parent: &mut RelatedSpawner<ChildOf>) {
     });
 }
 
-fn spawn_popup(parent: &mut RelatedSpawner<ChildOf>, labels: &[LabelSpawner], disabled: &[bool]) {
+fn spawn_popup(
+    parent: &mut RelatedSpawner<ChildOf>,
+    labels: &[LabelSpawner],
+    disabled: &[bool],
+    extras: &[Extra],
+) {
     parent.spawn(SelectPopup).with_children(|popup| {
         popup.spawn(SelectList).with_children(|list| {
             for (index, (spawn_label, &disabled)) in labels.iter().zip(disabled).enumerate() {
                 let mut row = list.spawn(SelectRow { index });
                 if disabled {
                     row.insert(InteractionDisabled);
+                }
+                for extra in extras {
+                    extra(&mut row);
                 }
                 row.with_children(|row| spawn_option_label(row, spawn_label));
             }
