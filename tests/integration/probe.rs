@@ -9,6 +9,7 @@ use bevy_ui_component_prototypes::{
         ButtonVariantId,
     },
     common::{CheckedColors, FocusRing, StateColors},
+    item_grid::{GridCellStyle, GridFrameShape, GridFrameStyle, ItemGridMetrics, ItemGridStyle},
     popup::{PopupMetrics, PopupShape, PopupStyle},
     progress::{ProgressShape, ProgressStyle, ProgressStyles, ProgressVariantId},
     scroll_indicator::{ScrollIndicatorMetrics, ScrollIndicatorStyle},
@@ -269,6 +270,43 @@ pub fn probe_theme() -> Theme {
             button_gap: Val::Px(21.0),
             button_width: Val::Px(123.0),
             font_size: FontSize::Px(18.0),
+        },
+        item_grid: ItemGridStyle {
+            frame: GridFrameStyle {
+                bg: Color::srgb(0.15, 0.25, 0.35),
+                border: Color::srgb(0.15, 0.25, 0.45),
+                shape: GridFrameShape {
+                    border_width: 3.0,
+                    radius: 9.0,
+                },
+            },
+            item: GridCellStyle {
+                frame: button_style(0.35),
+                image: tones(0.35, 0.3),
+            },
+            selected: GridCellStyle {
+                frame: button_style(0.55),
+                image: tones(0.55, 0.3),
+            },
+            blocked: Some(GridCellStyle {
+                frame: button_style(0.65),
+                image: tones(0.65, 0.3),
+            }),
+            empty: GridCellStyle {
+                frame: button_style(0.45),
+                image: tones(0.45, 0.3),
+            },
+            count_shadow: TextShadow {
+                offset: Vec2::new(2.0, 3.0),
+                color: Color::srgb(0.45, 0.8, 0.1),
+            },
+        },
+        item_grid_metrics: ItemGridMetrics {
+            cell_size: Vec2::new(50.0, 40.0),
+            gap: 6.0,
+            padding: 7.0,
+            cell_padding: 2.0,
+            count_font_size: FontSize::Px(13.0),
         },
         font: FontSource::monospace(),
         font_smoothing: FontSmoothing::AntiAliased,

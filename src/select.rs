@@ -12,11 +12,13 @@ mod trigger;
 
 pub use self::{
     builder::{SelectBuilder, select},
-    components::{Select, SelectKey, SelectedOption},
+    components::{Select, SelectedOption},
     style::{
         OptionColors, SelectMetrics, SelectPopupStyle, SelectShape, SelectStyle, SelectionColors,
     },
 };
+
+pub use crate::common::ValueKey as SelectKey;
 
 use self::{
     choose::SelectChoosePlugin, disabled::SelectDisabledPlugin, highlight::SelectHighlightPlugin,

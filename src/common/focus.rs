@@ -1,4 +1,3 @@
-use super::tab_order::KeyboardNavigable;
 use bevy::{
     ecs::system::SystemParam,
     input_focus::{InputFocus, InputFocusVisible},
@@ -21,6 +20,11 @@ impl FocusIndicator {
         self == FocusIndicator::Always || visible.is_some_and(|visible| visible.0)
     }
 }
+
+/// An entity that can get [`ShowsFocus`]. [`KeyboardNavigable`](super::tab_order::KeyboardNavigable) brings it along;
+/// a part that manages its own `TabIndex` takes it alone, as that one would overwrite the index.
+#[derive(Component, Clone, Copy, Debug, Default)]
+pub(crate) struct FocusTarget;
 
 /// Present on the widget of this crate that holds the visible focus indicator.
 ///
@@ -77,7 +81,7 @@ fn mark_visible_focus(
     focus: Option<Res<InputFocus>>,
     visible: Option<Res<InputFocusVisible>>,
     indicator: Res<FocusIndicator>,
-    widgets: Query<Has<InteractionDisabled>, With<KeyboardNavigable>>,
+    widgets: Query<Has<InteractionDisabled>, With<FocusTarget>>,
     mut last: Local<Option<Entity>>,
     mut commands: Commands,
 ) {
@@ -113,4 +117,53 @@ impl FocusRing {
         width: Val::Px(0.0),
         offset: Val::Px(0.0),
     };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::common::tab_order::{KeyboardNavigable, TabOrderPlugin};
+    use bevy::input_focus::tab_navigation::TabIndex;
+
+    fn app() -> App {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, TabOrderPlugin, ShowsFocusPlugin))
+            .insert_resource(InputFocusVisible(true));
+        app
+    }
+
+    fn focus(app: &mut App, entity: Entity) {
+        app.insert_resource(InputFocus::from_entity(entity));
+        app.update();
+    }
+
+    /// A part that manages its own tab stop is marked like a widget, and its `TabIndex` is left to it.
+    #[test]
+    fn a_focus_target_is_marked_but_keeps_its_tab_index() {
+        let mut app = app();
+        let part = app.world_mut().spawn((FocusTarget, TabIndex(0))).id();
+        focus(&mut app, part);
+        assert!(app.world().get::<ShowsFocus>(part).is_some());
+
+        app.world_mut().entity_mut(part).insert(InteractionDisabled);
+        app.update();
+        assert!(app.world().get::<ShowsFocus>(part).is_none());
+        assert_eq!(app.world().get::<TabIndex>(part).unwrap().0, 0);
+    }
+
+    #[test]
+    fn a_keyboard_navigable_widget_is_a_focus_target() {
+        let mut app = app();
+        let widget = app.world_mut().spawn(KeyboardNavigable).id();
+        focus(&mut app, widget);
+        assert!(app.world().get::<ShowsFocus>(widget).is_some());
+    }
+
+    #[test]
+    fn an_entity_of_the_app_is_not_marked() {
+        let mut app = app();
+        let other = app.world_mut().spawn(TabIndex(0)).id();
+        focus(&mut app, other);
+        assert!(app.world().get::<ShowsFocus>(other).is_none());
+    }
 }

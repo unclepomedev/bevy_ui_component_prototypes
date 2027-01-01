@@ -6,6 +6,7 @@
 //! components and style types:
 //!
 //! - [`button`], [`slider`], [`stepper`], [`select`], [`text_field`], [`toggle_switch`]
+//! - [`item_grid`]: cells of one size in rows and columns, such as an item box
 //! - [`popup`], [`progress`], [`scroll_indicator`], [`toast`], [`tooltip`], [`window`]
 //! - [`playback`]: the clock of what plays over time, which has no look of its own
 //! - [`typewriter`]: reveals text one grapheme at a time, on the playback clock
@@ -20,8 +21,9 @@
 //! requested value, and the app applies it by inserting the new value on the widget. To let a widget
 //! update itself instead, add one of the observers
 //! [`slider_self_update`](bevy::ui_widgets::slider_self_update),
-//! [`checkbox_self_update`](bevy::ui_widgets::checkbox_self_update) or
-//! [`stepper_self_update`](stepper::stepper_self_update).
+//! [`checkbox_self_update`](bevy::ui_widgets::checkbox_self_update),
+//! [`stepper_self_update`](stepper::stepper_self_update) or
+//! [`item_grid_self_update`](item_grid::item_grid_self_update).
 //!
 //! **Keyboard focus.** To reach a widget with the Tab key, put it under a `TabGroup`. The focus ring
 //! is drawn with the widget's own `Outline` while the focus indicator is visible, so do not set an
@@ -32,9 +34,11 @@
 //! again. A widget that holds the focus when it becomes disabled keeps it, and the arrows cannot leave
 //! it (Tab can). Moving the focus first is up to the app.
 //!
-//! **Width.** A slider, a stepper and a select follow the parent layout (`100%`).
+//! **Width.** A slider, a stepper and a select follow the parent layout (`100%`). An item grid is as wide and as high
+//! as its cells need, and scrolls where its parent has less room.
 pub mod button;
 pub mod common;
+pub mod item_grid;
 pub mod playback;
 pub mod popup;
 pub mod progress;
@@ -57,6 +61,7 @@ pub use crate::theme::{GlobalTheme, Theme};
 use crate::{
     button::ButtonStylePlugin,
     common::CommonPlugin,
+    item_grid::ItemGridPlugin,
     playback::PlaybackPlugin,
     popup::PopupPlugin,
     progress::ProgressStylePlugin,
@@ -93,6 +98,7 @@ use bevy::{
 /// | slider | [`SliderPlugin`] |
 /// | stepper | [`ButtonPlugin`] |
 /// | select | [`ListBoxPlugin`], [`MenuPlugin`], [`PopoverPlugin`], [`ScrollAreaPlugin`] |
+/// | item grid | [`ButtonPlugin`], [`ScrollAreaPlugin`], and what a tooltip needs for the tooltips of the items |
 /// | text field | [`TextInputPlugin`] |
 /// | tooltip | [`PopoverPlugin`], and Bevy's picking for the pointer |
 ///
@@ -119,6 +125,7 @@ impl Plugin for UiComponentPrototypesPlugin {
                 WindowStylePlugin,
                 PopupPlugin,
                 TooltipPlugin,
+                ItemGridPlugin,
             ));
         app.add_plugins((TypewriterPlugin, TextBoxPlugin));
     }

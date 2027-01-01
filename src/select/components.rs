@@ -2,8 +2,10 @@ use super::style::{SelectMetrics, SelectShape};
 use crate::{
     button::{ButtonShape, button_node},
     common::{
+        ValueKey,
         chevron::{Direction, chevron},
         focus::hidden_outline,
+        spawner::BundleSpawner,
         tab_order::KeyboardNavigable,
     },
 };
@@ -22,14 +24,6 @@ use std::sync::Arc;
 
 const ARROW_SIZE: f32 = 10.0;
 const WINDOW_MARGIN: f32 = 8.0;
-
-/// What the value of an option must be: `Clone + PartialEq + Send + Sync + 'static`.
-/// Implemented for every such type.
-pub trait SelectKey: Clone + PartialEq + Send + Sync + 'static {}
-impl<T: Clone + PartialEq + Send + Sync + 'static> SelectKey for T {}
-
-/// Adds a copy of an option's label to an entity.
-pub(crate) type LabelSpawner = Arc<dyn Fn(&mut EntityWorldMut) + Send + Sync>;
 
 /// A themed select: a box that shows the chosen option, and a list that opens under it.
 ///
@@ -53,21 +47,21 @@ pub(crate) struct SelectedIndex {
 /// A value that is not one of the options shows the placeholder too.
 #[derive(Component, Clone, Debug, PartialEq)]
 #[component(immutable, on_insert = index_from_value::<V>, on_remove = clear_index)]
-pub struct SelectedOption<V: SelectKey> {
+pub struct SelectedOption<V: ValueKey> {
     pub value: V,
 }
 
 /// The values of the options, in order.
 #[derive(Component)]
-pub(crate) struct SelectOptions<V: SelectKey> {
+pub(crate) struct SelectOptions<V: ValueKey> {
     pub(crate) values: Vec<V>,
 }
 
 /// What the select can show: the label of each option, and the placeholder.
 #[derive(Component)]
 pub(crate) struct SelectLabels {
-    pub(crate) options: Vec<LabelSpawner>,
-    pub(crate) placeholder: Option<LabelSpawner>,
+    pub(crate) options: Vec<BundleSpawner>,
+    pub(crate) placeholder: Option<BundleSpawner>,
 }
 
 pub(crate) type EmitChoice = Arc<dyn Fn(&mut Commands, Entity, usize) + Send + Sync>;
@@ -83,11 +77,11 @@ pub(crate) struct SelectRequest {
 /// spawned, and goes away then.
 #[derive(Component)]
 #[component(on_add = choose_initial_option::<V>)]
-pub(crate) struct InitialOption<V: SelectKey> {
+pub(crate) struct InitialOption<V: ValueKey> {
     pub(crate) value: Option<V>,
 }
 
-fn choose_initial_option<V: SelectKey>(mut world: DeferredWorld, context: HookContext) {
+fn choose_initial_option<V: ValueKey>(mut world: DeferredWorld, context: HookContext) {
     let entity = context.entity;
     let value = world
         .get::<InitialOption<V>>(entity)
@@ -105,7 +99,7 @@ fn choose_initial_option<V: SelectKey>(mut world: DeferredWorld, context: HookCo
     }
 }
 
-fn index_from_value<V: SelectKey>(mut world: DeferredWorld, context: HookContext) {
+fn index_from_value<V: ValueKey>(mut world: DeferredWorld, context: HookContext) {
     let entity = context.entity;
     let Some(selected) = world.get::<SelectedOption<V>>(entity) else {
         return;

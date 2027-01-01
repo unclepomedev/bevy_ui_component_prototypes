@@ -17,7 +17,7 @@ use bevy_ui_component_prototypes::{
 };
 ```
 
-Modules: `button`, `popup`, `text_box`, `slider`, `stepper`, `select`, `text_field`, `toggle_switch`, `progress`, `scroll_indicator`, `toast`, `tooltip`, `window`, `playback` (a clock, no look), `typewriter` (typing text out, no look), `scenario` (conversations from files), and `common` (types shared by several widgets, such as `ShowsFocus` and `StateColors`).
+Modules: `button`, `popup`, `text_box`, `slider`, `stepper`, `select`, `item_grid`, `text_field`, `toggle_switch`, `progress`, `scroll_indicator`, `toast`, `tooltip`, `window`, `playback` (a clock, no look), `typewriter` (typing text out, no look), `scenario` (conversations from files), and `common` (types shared by several widgets, such as `ShowsFocus` and `StateColors`).
 
 ## Behavior
 

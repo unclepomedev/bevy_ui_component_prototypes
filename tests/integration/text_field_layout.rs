@@ -2,83 +2,13 @@
 //!
 //! Each test builds its own app: the app of the other integration tests has no layout.
 
+use crate::support::layout_app;
 use bevy::{
-    anti_alias::AntiAliasPlugin,
-    audio::AudioPlugin,
-    camera::RenderTarget,
-    core_pipeline::CorePipelinePlugin,
-    gilrs::GilrsPlugin,
-    gizmos::GizmoPlugin,
-    gizmos_render::GizmoRenderPlugin,
-    gltf::GltfPlugin,
-    light::LightPlugin,
-    log::LogPlugin,
-    pbr::PbrPlugin,
-    post_process::PostProcessPlugin,
     prelude::*,
-    render::RenderPlugin,
-    sprite_render::SpriteRenderPlugin,
     text::TextLayoutInfo,
     ui::{ComputedNode, UiGlobalTransform},
-    ui_render::UiRenderPlugin,
-    window::ExitCondition,
-    winit::WinitPlugin,
 };
-use bevy_ui_component_prototypes::{
-    UiComponentPrototypesPlugin, scroll_indicator::ScrollIndicator, text_field::text_field,
-};
-
-/// An app that lays out UI for a target of 800 x 600, and a column of 400 x 300 to put fields in.
-fn layout_app() -> (App, Entity) {
-    let mut app = App::new();
-    app.add_plugins(
-        DefaultPlugins
-            .build()
-            .disable::<WinitPlugin>()
-            .disable::<RenderPlugin>()
-            .disable::<PbrPlugin>()
-            .disable::<UiRenderPlugin>()
-            .disable::<SpriteRenderPlugin>()
-            .disable::<CorePipelinePlugin>()
-            .disable::<PostProcessPlugin>()
-            .disable::<AntiAliasPlugin>()
-            .disable::<GizmoPlugin>()
-            .disable::<GizmoRenderPlugin>()
-            .disable::<GltfPlugin>()
-            .disable::<AudioPlugin>()
-            .disable::<GilrsPlugin>()
-            .disable::<LogPlugin>()
-            .disable::<LightPlugin>()
-            .set(WindowPlugin {
-                primary_window: None,
-                exit_condition: ExitCondition::DontExit,
-                ..default()
-            }),
-    );
-    app.add_plugins(UiComponentPrototypesPlugin);
-    let camera = app
-        .world_mut()
-        .spawn((
-            Camera2d,
-            RenderTarget::None {
-                size: UVec2::new(800, 600),
-            },
-        ))
-        .id();
-    let column = app
-        .world_mut()
-        .spawn((
-            Node {
-                width: px(400),
-                height: px(300),
-                flex_direction: FlexDirection::Column,
-                ..default()
-            },
-            UiTargetCamera(camera),
-        ))
-        .id();
-    (app, column)
-}
+use bevy_ui_component_prototypes::{scroll_indicator::ScrollIndicator, text_field::text_field};
 
 fn size(app: &App, entity: Entity) -> Vec2 {
     app.world().get::<ComputedNode>(entity).unwrap().size()

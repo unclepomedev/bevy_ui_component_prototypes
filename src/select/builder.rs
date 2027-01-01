@@ -1,10 +1,15 @@
 use super::components::{
-    InitialOption, LabelSpawner, Select, SelectArrow, SelectContent, SelectKey, SelectLabels,
-    SelectList, SelectOptions, SelectPopup, SelectRequest, SelectRow, SelectTrigger, arrow,
-    content_node,
+    InitialOption, Select, SelectArrow, SelectContent, SelectLabels, SelectList, SelectOptions,
+    SelectPopup, SelectRequest, SelectRow, SelectTrigger, arrow, content_node,
 };
 use crate::{
-    button::ButtonLabel, common::picking::pass_through, scroll_indicator::scroll_indicator,
+    button::ButtonLabel,
+    common::{
+        ValueKey,
+        picking::pass_through,
+        spawner::{BundleSpawner, spawner},
+    },
+    scroll_indicator::scroll_indicator,
 };
 use bevy::{
     ecs::{relationship::RelatedSpawner, spawn::SpawnWith},
@@ -14,17 +19,8 @@ use bevy::{
 };
 use std::sync::Arc;
 
-/// Adds a bundle to a part of the select. A `Fn`, as one is applied to every row.
-type Extra = Box<dyn Fn(&mut EntityWorldMut) + Send + Sync>;
-
-fn extra<B: Bundle + Clone>(bundle: B) -> Extra {
-    Box::new(move |entity: &mut EntityWorldMut| {
-        entity.insert(bundle.clone());
-    })
-}
-
 /// A select over the values of type `V`. Nothing is chosen at first.
-pub fn select<V: SelectKey>() -> SelectBuilder<V> {
+pub fn select<V: ValueKey>() -> SelectBuilder<V> {
     SelectBuilder {
         values: Vec::new(),
         labels: Vec::new(),
@@ -36,23 +32,17 @@ pub fn select<V: SelectKey>() -> SelectBuilder<V> {
     }
 }
 
-pub struct SelectBuilder<V: SelectKey> {
+pub struct SelectBuilder<V: ValueKey> {
     values: Vec<V>,
-    labels: Vec<LabelSpawner>,
+    labels: Vec<BundleSpawner>,
     disabled: Vec<bool>,
-    placeholder: Option<LabelSpawner>,
+    placeholder: Option<BundleSpawner>,
     selected: Option<V>,
-    trigger_extras: Vec<Extra>,
-    row_extras: Vec<Extra>,
+    trigger_extras: Vec<BundleSpawner>,
+    row_extras: Vec<BundleSpawner>,
 }
 
-fn spawner<L: Bundle + Clone>(label: L) -> LabelSpawner {
-    Arc::new(move |entity: &mut EntityWorldMut| {
-        entity.insert(label.clone());
-    })
-}
-
-fn choice_request<V: SelectKey>(values: Vec<V>) -> SelectRequest {
+fn choice_request<V: ValueKey>(values: Vec<V>) -> SelectRequest {
     SelectRequest {
         emit: Arc::new(
             move |commands: &mut Commands, select: Entity, index: usize| {
@@ -68,7 +58,7 @@ fn choice_request<V: SelectKey>(values: Vec<V>) -> SelectRequest {
     }
 }
 
-impl<V: SelectKey> SelectBuilder<V> {
+impl<V: ValueKey> SelectBuilder<V> {
     /// Adds one option. The labels of different options may be of different types.
     /// The label is spawned again every time the option is shown, which is why it has to be `Clone`.
     pub fn option<L: Bundle + Clone>(self, value: V, label: L) -> Self {
@@ -123,14 +113,14 @@ impl<V: SelectKey> SelectBuilder<V> {
 
     /// Adds `bundle` to the trigger entity. Can be called more than once.
     pub fn trigger_bundle(mut self, bundle: impl Bundle + Clone) -> Self {
-        self.trigger_extras.push(extra(bundle));
+        self.trigger_extras.push(spawner(bundle));
         self
     }
 
     /// Adds `bundle` to the row entity of every option. Can be called more than once.
     /// The bundle must not change the hierarchy (e.g. `ChildOf`): the select owns its rows.
     pub fn row_bundle(mut self, bundle: impl Bundle + Clone) -> Self {
-        self.row_extras.push(extra(bundle));
+        self.row_extras.push(spawner(bundle));
         self
     }
 
@@ -163,7 +153,7 @@ impl<V: SelectKey> SelectBuilder<V> {
     }
 }
 
-fn spawn_trigger(parent: &mut RelatedSpawner<ChildOf>, extras: &[Extra]) {
+fn spawn_trigger(parent: &mut RelatedSpawner<ChildOf>, extras: &[BundleSpawner]) {
     let mut entity = parent.spawn(SelectTrigger);
     for extra in extras {
         extra(&mut entity);
@@ -181,9 +171,9 @@ fn spawn_trigger(parent: &mut RelatedSpawner<ChildOf>, extras: &[Extra]) {
 
 fn spawn_popup(
     parent: &mut RelatedSpawner<ChildOf>,
-    labels: &[LabelSpawner],
+    labels: &[BundleSpawner],
     disabled: &[bool],
-    extras: &[Extra],
+    extras: &[BundleSpawner],
 ) {
     parent.spawn(SelectPopup).with_children(|popup| {
         popup.spawn(SelectList).with_children(|list| {
@@ -202,7 +192,7 @@ fn spawn_popup(
     });
 }
 
-fn spawn_option_label(row: &mut RelatedSpawner<ChildOf>, spawn_label: &LabelSpawner) {
+fn spawn_option_label(row: &mut RelatedSpawner<ChildOf>, spawn_label: &BundleSpawner) {
     let mut label = row.spawn_empty();
     spawn_label(&mut label);
     // Unseen until the style sync colors it; a default `TextColor` is white.

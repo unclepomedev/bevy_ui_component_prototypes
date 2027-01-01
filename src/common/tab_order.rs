@@ -1,3 +1,4 @@
+use super::focus::FocusTarget;
 use bevy::{
     input_focus::tab_navigation::TabIndex,
     prelude::*,
@@ -6,6 +7,7 @@ use bevy::{
 
 /// Marks a widget that must leave keyboard navigation while it is disabled.
 #[derive(Component, Clone, Copy, Default)]
+#[require(FocusTarget)]
 pub(crate) struct KeyboardNavigable;
 
 /// The `TabIndex` a [`KeyboardNavigable`] widget had before it was disabled.

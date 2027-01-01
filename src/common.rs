@@ -9,16 +9,19 @@ pub(crate) mod layer;
 pub(crate) mod layout;
 pub(crate) mod picking;
 pub(crate) mod spacing;
+pub(crate) mod spawner;
 pub(crate) mod state;
 pub(crate) mod style_targets;
 pub(crate) mod tab_order;
 pub(crate) mod theme_lookup;
+pub(crate) mod value_key;
 
 pub use self::{
     bar::BarSegments,
     choice::Choice,
     focus::{FocusIndicator, FocusRing, ShowsFocus},
     state::{CheckedColors, StateColors},
+    value_key::ValueKey,
 };
 
 use self::{focus::ShowsFocusPlugin, tab_order::TabOrderPlugin};

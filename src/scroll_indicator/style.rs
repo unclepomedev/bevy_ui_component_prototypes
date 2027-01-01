@@ -21,8 +21,9 @@ impl Default for ScrollIndicatorStyle {
 /// The size and the place of a scroll indicator, in logical pixels.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ScrollIndicatorMetrics {
+    /// The thickness of the track: its width when it is vertical, its height when it is horizontal.
     pub width: f32,
-    /// The space between the track and the top, the bottom and the right edge of the node it is in.
+    /// The space between the track and the edges of the node it is in.
     pub inset: f32,
 }
 

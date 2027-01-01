@@ -1,4 +1,5 @@
 use crate::button::{ButtonSizes, ButtonStyles};
+use crate::item_grid::{ItemGridMetrics, ItemGridStyle};
 use crate::popup::{PopupMetrics, PopupStyle};
 use crate::progress::ProgressStyles;
 use crate::scroll_indicator::{ScrollIndicatorMetrics, ScrollIndicatorStyle};
@@ -35,6 +36,8 @@ pub struct Theme {
     pub window_metrics: WindowMetrics,
     pub popup: PopupStyle,
     pub popup_metrics: PopupMetrics,
+    pub item_grid: ItemGridStyle,
+    pub item_grid_metrics: ItemGridMetrics,
     pub text_box: TextBoxStyle,
     pub text_box_metrics: TextBoxMetrics,
     pub font: FontSource,
