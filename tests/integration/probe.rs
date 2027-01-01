@@ -296,6 +296,10 @@ pub fn probe_theme() -> Theme {
                 frame: button_style(0.45),
                 image: tones(0.45, 0.3),
             },
+            count_shadow: TextShadow {
+                offset: Vec2::new(2.0, 3.0),
+                color: Color::srgb(0.45, 0.8, 0.1),
+            },
         },
         item_grid_metrics: ItemGridMetrics {
             cell_size: Vec2::new(50.0, 40.0),

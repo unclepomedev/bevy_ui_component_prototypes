@@ -154,6 +154,7 @@ pub(crate) struct ImageTint(pub(crate) Color);
 pub(crate) struct GridCellContent;
 
 #[derive(Component, Clone, Copy, Default)]
+#[require(TextShadow)]
 pub(crate) struct GridCount;
 
 /// On a cell: its `Tooltip` came with the item and goes with it, unlike one the app added.

@@ -51,6 +51,8 @@ pub struct ItemGridStyle {
     /// An item that cannot be chosen because the selection is full. `None` shows it like `item`.
     pub blocked: Option<GridCellStyle>,
     pub empty: GridCellStyle,
+    /// Keeps the count readable on a light image. A transparent color draws none.
+    pub count_shadow: TextShadow,
 }
 
 impl ItemGridStyle {
@@ -86,6 +88,10 @@ impl Default for ItemGridStyle {
                 [BG_PRESSED; 3],
             )),
             empty: cell_style(Color::WHITE, [BG_PRESSED; 3]),
+            count_shadow: TextShadow {
+                offset: Vec2::splat(1.0),
+                color: Color::BLACK,
+            },
         }
     }
 }

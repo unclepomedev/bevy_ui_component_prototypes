@@ -31,7 +31,7 @@ use self::{
     image::fit_images,
     layout::sync_grid_layout,
     navigate::{follow_focus, on_key, on_move},
-    paint::{paint_cells, size_counts, tint_images},
+    paint::{paint_cells, paint_counts, tint_images},
     scroll::route_wheel,
     sync::{sync_cells, sync_selection},
 };
@@ -52,7 +52,7 @@ impl Plugin for ItemGridPlugin {
                     (
                         sync_cells,
                         (sync_selection, sync_access),
-                        (sync_grid_layout, paint_cells, size_counts),
+                        (sync_grid_layout, paint_cells, paint_counts),
                         tint_images,
                     )
                         .chain()

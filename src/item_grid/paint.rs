@@ -158,19 +158,22 @@ pub(super) fn tint_images(
     }
 }
 
-pub(super) fn size_counts(
+pub(super) fn paint_counts(
     mut lookup: ThemeLookup,
     added: Query<Entity, Added<GridCount>>,
     all: Query<Entity, With<GridCount>>,
-    mut fonts: Query<&mut TextFont, With<GridCount>>,
+    mut counts: Query<(&mut TextFont, &mut TextShadow), With<GridCount>>,
 ) {
     for entity in pick_targets(lookup.needs_resync(), all.iter(), added.iter(), [], []) {
-        let size = lookup.for_entity(entity).item_grid_metrics.count_font_size;
-        if let Ok(mut font) = fonts.get_mut(entity)
-            && font.font_size != size
-        {
+        let Ok((mut font, mut shadow)) = counts.get_mut(entity) else {
+            continue;
+        };
+        let theme = lookup.for_entity(entity);
+        let size = theme.item_grid_metrics.count_font_size;
+        if font.font_size != size {
             font.font_size = size;
         }
+        shadow.set_if_neq(theme.item_grid.count_shadow);
     }
 }
 

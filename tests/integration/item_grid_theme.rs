@@ -309,13 +309,15 @@ fn the_image_and_the_count_follow_the_state_of_the_cell() {
 }
 
 #[test]
-fn the_count_has_the_font_of_the_theme() {
+fn the_count_has_the_font_and_the_shadow_of_the_theme() {
     let mut app = test_app();
     let grid = spawn(&mut app, item_grid().item(icon(1).count(2)));
 
     let font = &find::<TextFont>(&app, grid)[0];
     assert_eq!(font.font_size, FontSize::Px(13.0));
     assert_eq!(font.font, probe_theme().font);
+    let shadow = find::<TextShadow>(&app, grid)[0];
+    assert_eq!(shadow, probe_theme().item_grid.count_shadow);
 }
 
 // A label of the app takes the color and the font, and keeps the size it was given.
@@ -371,6 +373,7 @@ fn the_frame_and_the_cells_follow_the_global_theme_but_not_a_scoped_one() {
     changed.item_grid.item.frame.bg.normal = red();
     changed.item_grid.item.image.normal = red();
     changed.item_grid_metrics.count_font_size = FontSize::Px(29.0);
+    changed.item_grid.count_shadow.color = red();
     app.insert_resource(GlobalTheme(changed));
     app.update();
 
@@ -382,6 +385,7 @@ fn the_frame_and_the_cells_follow_the_global_theme_but_not_a_scoped_one() {
         find::<TextFont>(&app, cell)[0].font_size,
         FontSize::Px(29.0)
     );
+    assert_eq!(find::<TextShadow>(&app, cell)[0].color, red());
     let style = probe_theme().item_grid;
     assert_eq!(bg(&app, scoped), style.frame.bg);
     assert_eq!(bg(&app, cells(&app, scoped)[0]), style.item.frame.bg.normal);
