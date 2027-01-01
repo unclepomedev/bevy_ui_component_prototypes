@@ -2,6 +2,8 @@
 
 mod button_theme;
 mod gradient;
+mod item_grid_layout;
+mod item_grid_theme;
 mod playback;
 mod popup_theme;
 mod probe;
