@@ -1,4 +1,4 @@
-//! Sample for verifying the look and the layout of the item grid. Its cells cannot be chosen yet.
+//! Sample for verifying the item grid.
 //!
 //! Execution: cargo run --example item_grid_check
 //!
@@ -16,17 +16,30 @@
 //!      With more than 32 items "Roomy" gets another row.
 //!   7. [T] swaps the global theme (the cells turn brown). "Scoped", which has its own `Theme`, does not change.
 //!      It shows the images at their own size.
+//!   8. Click items. The status line shows what the grid sent, and the chosen ones turn green. A click on a chosen item
+//!      lets it go, except in "Both".
+//!        - "Roomy": up to three. Then the others get pale, and a click on them is refused.
+//!        - "Short": one.
+//!        - "Narrow": any number.
+//!        - "Both": one, which can be replaced but not let go.
+//!        - "Scoped": none; the click only tells which item it was.
+//!   9. Clicking an empty cell or the disabled item does nothing.
+//!  10. Choose items and press [S]: the green goes with the items.
 
 use bevy::{
     asset::RenderAssetUsages,
     input::common_conditions::input_just_pressed,
     prelude::*,
     render::render_resource::{Extent3d, TextureDimension, TextureFormat},
+    ui_widgets::ValueChange,
 };
 use bevy_ui_component_prototypes::{
     GlobalTheme, Theme, UiComponentPrototypesPlugin,
     button::ButtonLabel,
-    item_grid::{GridItem, GridItems, ImageFit, ItemGrid, ItemGridBuilder, item_grid},
+    item_grid::{
+        GridItem, GridItemActivated, GridItems, GridSelection, ImageFit, ItemGrid, ItemGridBuilder,
+        SelectionRefused, item_grid,
+    },
     tooltip::Tooltip,
 };
 
@@ -82,6 +95,9 @@ fn main() {
                 swap_global_theme.run_if(input_just_pressed(KeyCode::KeyT)),
             ),
         )
+        .add_observer(on_choice)
+        .add_observer(on_activated)
+        .add_observer(on_refused)
         .run();
 }
 
@@ -117,13 +133,29 @@ fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
             ..default()
         })
         .with_children(|root| {
-            spawn_panel(root, "Roomy", Vec2::new(600.0, 310.0), grid(&bag).build());
+            spawn_panel(
+                root,
+                "Roomy",
+                Vec2::new(600.0, 310.0),
+                grid(&bag).select_up_to(3).build(),
+            );
             spawn_panel(root, "Short", Vec2::new(600.0, 190.0), grid(&bag).build());
-            spawn_panel(root, "Narrow", Vec2::new(300.0, 310.0), grid(&bag).build());
-            spawn_panel(root, "Both", Vec2::new(300.0, 190.0), grid(&bag).build());
+            spawn_panel(
+                root,
+                "Narrow",
+                Vec2::new(300.0, 310.0),
+                grid(&bag).select_any().build(),
+            );
+            spawn_panel(
+                root,
+                "Both",
+                Vec2::new(300.0, 190.0),
+                grid(&bag).select_one_required().build(),
+            );
             let scoped = item_grid()
                 .grid(3, 2)
                 .image_fit(ImageFit::Original)
+                .no_selection()
                 .items(bag.grid_items().into_iter().take(5));
             spawn_panel(
                 root,
@@ -131,6 +163,17 @@ fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
                 Vec2::new(260.0, 190.0),
                 (scoped.build(), Theme::default(), Fixed),
             );
+            root.spawn((
+                Text::new("(click an item)"),
+                TextFont::from_font_size(16.0),
+                Status,
+                Node {
+                    width: percent(100),
+                    justify_content: JustifyContent::Center,
+                    ..default()
+                },
+                TextLayout::justify(Justify::Center),
+            ));
         });
     commands.insert_resource(bag);
 }
@@ -189,6 +232,30 @@ fn gem(size: UVec2, [r, g, b]: [u8; 3]) -> Image {
         TextureFormat::Rgba8UnormSrgb,
         RenderAssetUsages::default(),
     )
+}
+
+#[derive(Component)]
+struct Status;
+
+/// The app's policy: apply what the grid asks for.
+fn on_choice(
+    change: On<ValueChange<GridSelection<u32>>>,
+    mut commands: Commands,
+    mut status: Single<&mut Text, With<Status>>,
+) {
+    status.0 = format!("Selection -> {:?}", change.value.keys);
+    commands.entity(change.source).insert(change.value.clone());
+}
+
+fn on_activated(
+    activated: On<GridItemActivated<u32>>,
+    mut status: Single<&mut Text, With<Status>>,
+) {
+    status.0 = format!("Activated: {}", activated.key);
+}
+
+fn on_refused(_: On<SelectionRefused>, mut status: Single<&mut Text, With<Status>>) {
+    status.0 = "Refused: three are chosen already".into();
 }
 
 /// The app changes its bag, and gives the grids the items anew.

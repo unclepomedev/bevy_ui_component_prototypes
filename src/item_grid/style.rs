@@ -3,7 +3,10 @@ use crate::{
     button::{ButtonShape, ButtonStyle, ButtonStyles},
     common::{
         StateColors,
-        color::{BG_HOVERED, BG_NORMAL, BG_PRESSED, BORDER, DISABLED},
+        color::{
+            AFFIRM_HOVERED, AFFIRM_NORMAL, AFFIRM_PRESSED, BG_HOVERED, BG_NORMAL, BG_PRESSED,
+            BORDER, DISABLED,
+        },
     },
 };
 use bevy::prelude::*;
@@ -44,13 +47,18 @@ pub struct GridCellStyle {
 pub struct ItemGridStyle {
     pub frame: GridFrameStyle,
     pub item: GridCellStyle,
+    pub selected: GridCellStyle,
+    /// An item that cannot be chosen because the selection is full. `None` shows it like `item`.
+    pub blocked: Option<GridCellStyle>,
     pub empty: GridCellStyle,
 }
 
 impl ItemGridStyle {
-    pub(crate) fn cell(&self, kind: CellKind) -> &GridCellStyle {
+    pub(crate) fn cell(&self, kind: CellKind, selected: bool, blocked: bool) -> &GridCellStyle {
         match kind {
             CellKind::Empty => &self.empty,
+            CellKind::Item if selected => &self.selected,
+            CellKind::Item if blocked => self.blocked.as_ref().unwrap_or(&self.item),
             CellKind::Item => &self.item,
         }
     }
@@ -58,37 +66,47 @@ impl ItemGridStyle {
 
 impl Default for ItemGridStyle {
     fn default() -> Self {
-        let image = StateColors {
-            disabled: Color::srgba(1.0, 1.0, 1.0, 0.35),
-            ..StateColors::uniform(Color::WHITE)
-        };
-        let cell = |bg| GridCellStyle {
-            frame: ButtonStyle {
-                bg,
-                shape: ButtonShape {
-                    border_width: 1.0,
-                    radius: 4.0,
-                },
-                ..ButtonStyles::default().base
-            },
-            image,
-        };
         Self {
             frame: GridFrameStyle {
                 bg: BG_NORMAL,
                 border: BORDER,
                 shape: GridFrameShape::default(),
             },
-            item: cell(StateColors {
-                normal: BG_PRESSED,
-                hovered: BG_HOVERED,
-                pressed: BG_PRESSED,
-                disabled: DISABLED,
-                focused: BG_HOVERED,
-            }),
-            // Nothing to pick up there, so the pointer changes nothing.
-            empty: cell(StateColors::uniform(BG_PRESSED)),
+            item: cell_style(Color::WHITE, [BG_PRESSED, BG_HOVERED, BG_PRESSED]),
+            selected: cell_style(
+                Color::WHITE,
+                [AFFIRM_NORMAL, AFFIRM_HOVERED, AFFIRM_PRESSED],
+            ),
+            // There is nothing to choose in these, so the pointer changes nothing.
+            blocked: Some(cell_style(
+                Color::srgba(1.0, 1.0, 1.0, 0.6),
+                [BG_PRESSED; 3],
+            )),
+            empty: cell_style(Color::WHITE, [BG_PRESSED; 3]),
         }
+    }
+}
+
+fn cell_style(image: Color, [normal, hovered, pressed]: [Color; 3]) -> GridCellStyle {
+    GridCellStyle {
+        frame: ButtonStyle {
+            bg: StateColors {
+                normal,
+                hovered,
+                pressed,
+                focused: hovered,
+                disabled: DISABLED,
+            },
+            shape: ButtonShape {
+                border_width: 1.0,
+                radius: 4.0,
+            },
+            ..ButtonStyles::default().base
+        },
+        image: StateColors {
+            disabled: Color::srgba(1.0, 1.0, 1.0, 0.35),
+            ..StateColors::uniform(image)
+        },
     }
 }
 

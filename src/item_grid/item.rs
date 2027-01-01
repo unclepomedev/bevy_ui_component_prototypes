@@ -1,4 +1,4 @@
-use super::components::GridContents;
+use super::{choose::GridRequests, components::GridContents, selection::update_chosen_cells};
 use crate::{
     common::{
         ValueKey,
@@ -94,6 +94,7 @@ impl<V: ValueKey> GridItem<V> {
 ///
 /// The keys must differ from each other. For two stacks of the same item, use what tells the stacks apart.
 #[derive(Component)]
+#[require(GridRequests = GridRequests::of::<V>())]
 #[component(immutable, on_insert = show_items::<V>)]
 pub struct GridItems<V: ValueKey>(pub Vec<GridItem<V>>);
 
@@ -109,6 +110,7 @@ fn show_items<V: ValueKey>(mut world: DeferredWorld, context: HookContext) {
         .commands()
         .entity(context.entity)
         .try_insert(GridContents { items });
+    update_chosen_cells::<V>(&mut world, context.entity);
 }
 
 fn has_duplicate<'a, V: ValueKey>(keys: impl Iterator<Item = &'a V> + Clone) -> bool {

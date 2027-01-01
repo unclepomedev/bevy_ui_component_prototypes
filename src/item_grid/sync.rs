@@ -1,11 +1,12 @@
 use super::{
     components::{
-        CellExtras, GridCell, GridCellContent, GridCells, GridContents, GridLayout, ItemGrid,
+        Blocked, CellExtras, CellsOf, GridCell, GridCellContent, GridContents, GridLayout, ItemGrid,
     },
     content::fill_cell,
     image::ImageFit,
+    selection::{ChosenCells, SelectionMode},
 };
-use bevy::{ecs::query::QueryData, prelude::*};
+use bevy::{ecs::query::QueryData, prelude::*, ui::Selected};
 
 #[derive(QueryData)]
 pub(super) struct GridRow {
@@ -20,18 +21,14 @@ pub(super) struct GridRow {
 /// that the hover and what the app put on them stay.
 pub(super) fn sync_cells(
     grids: Query<GridRow, (With<ItemGrid>, Changed<GridContents>)>,
-    children: Query<&Children>,
-    holders: Query<(), With<GridCells>>,
+    cells: CellsOf,
     mut commands: Commands,
 ) {
     for grid in &grids {
-        let Some(holder) = children
-            .iter_descendants(grid.entity)
-            .find(|part| holders.contains(*part))
-        else {
+        let Some(holder) = cells.holder(grid.entity) else {
             continue;
         };
-        let cells = children.get(holder).map_or(&[][..], |cells| cells);
+        let cells = cells.all(grid.entity);
         let items = &grid.contents.items;
         let count = grid.layout.rows_for(items.len()) * grid.layout.columns;
 
@@ -64,4 +61,32 @@ fn spawn_cell(
         cell.queue(move |mut cell: EntityWorldMut| extra(&mut cell));
     }
     cell.id()
+}
+
+type ChangedSelections<'w, 's> = Query<
+    'w,
+    's,
+    (Entity, &'static SelectionMode, &'static ChosenCells),
+    (
+        With<ItemGrid>,
+        Or<(Changed<SelectionMode>, Changed<ChosenCells>)>,
+    ),
+>;
+
+/// Marks the cells as `Selected` or [`Blocked`]. A change of the items is a change of [`ChosenCells`] too, so new cells
+/// are marked as well.
+pub(super) fn sync_selection(grids: ChangedSelections, cells: CellsOf, mut commands: Commands) {
+    for (grid, mode, chosen) in &grids {
+        let full = mode.is_full(chosen.0.len());
+        for (index, cell) in cells.all(grid).iter().enumerate() {
+            let mut cell = commands.entity(*cell);
+            if chosen.0.contains(&index) {
+                cell.insert_if_new(Selected).remove::<Blocked>();
+            } else if full {
+                cell.insert_if_new(Blocked).remove::<Selected>();
+            } else {
+                cell.remove::<(Selected, Blocked)>();
+            }
+        }
+    }
 }

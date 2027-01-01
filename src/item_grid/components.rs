@@ -1,10 +1,24 @@
-use super::{image::ImageFit, item::CellContent};
+use super::{
+    image::ImageFit,
+    item::CellContent,
+    selection::{ChosenCells, SelectionMode},
+};
 use crate::common::{focus::hidden_outline, picking::pass_through, spawner::BundleSpawner};
-use bevy::{picking::hover::PickingInteraction, prelude::*, ui_widgets::ScrollArea};
+use bevy::{
+    ecs::system::SystemParam,
+    picking::hover::PickingInteraction,
+    prelude::*,
+    ui::Selectable,
+    ui_widgets::{Button, ScrollArea},
+};
 
 /// A themed grid of cells of one size, such as an item box.
 ///
 /// To change the items, insert [`GridItems`](super::GridItems) on this entity.
+///
+/// A press on an item emits `ValueChange<GridSelection<V>>` (`V` is the type of the keys) with this entity as
+/// `source`, and the app applies it by inserting the [`GridSelection`](super::GridSelection) it carries. What can be
+/// chosen is up to the [`SelectionMode`]. Empty and disabled cells cannot.
 ///
 /// **Size.** The frame is as large as its cells need. Where its parent has less room it gets smaller, and the cells
 /// scroll; they never change their size. A parent that grows with its content sets no limit: give that parent a size,
@@ -17,6 +31,8 @@ use bevy::{picking::hover::PickingInteraction, prelude::*, ui_widgets::ScrollAre
     GridLayout,
     ImageFit,
     CellExtras,
+    SelectionMode,
+    ChosenCells,
     BackgroundColor = BackgroundColor(Color::NONE),
     BorderColor = BorderColor::all(Color::NONE),
     Node = frame_node()
@@ -78,6 +94,8 @@ pub(crate) struct GridCells;
 /// One cell of an [`ItemGrid`]. It stays when the items change; only what is in it is replaced.
 #[derive(Component, Clone, Copy, Debug)]
 #[require(
+    Button,
+    Selectable,
     CellKind,
     ImageTint,
     PickingInteraction,
@@ -105,6 +123,10 @@ pub(crate) enum CellKind {
     Item,
 }
 
+/// On a cell that is not chosen while the selection is full.
+#[derive(Component)]
+pub(crate) struct Blocked;
+
 /// On a cell: the color for the image in it, as the theme has it for the state of the cell.
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct ImageTint(pub(crate) Color);
@@ -121,6 +143,28 @@ pub(crate) struct GridCount;
 /// On a cell: its `Tooltip` came with the item and goes with it, unlike one the app added.
 #[derive(Component)]
 pub(crate) struct ManagedTooltip;
+
+#[derive(SystemParam)]
+pub(crate) struct CellsOf<'w, 's> {
+    children: Query<'w, 's, &'static Children>,
+    holders: Query<'w, 's, (), With<GridCells>>,
+}
+
+impl CellsOf<'_, '_> {
+    /// The [`GridCells`] of `grid`.
+    pub(crate) fn holder(&self, grid: Entity) -> Option<Entity> {
+        self.children
+            .iter_descendants(grid)
+            .find(|part| self.holders.contains(*part))
+    }
+
+    /// By index.
+    pub(crate) fn all(&self, grid: Entity) -> &[Entity] {
+        self.holder(grid)
+            .and_then(|holder| self.children.get(holder).ok())
+            .map_or(&[], |cells| cells)
+    }
+}
 
 fn frame_node() -> Node {
     Node {

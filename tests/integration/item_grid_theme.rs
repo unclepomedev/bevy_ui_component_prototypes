@@ -1,5 +1,7 @@
 //! Behavior tests for the item grid without a layout: its cells, what is in them, and how they are painted.
 
+mod selection;
+
 use crate::{
     probe::probe_theme,
     support::{bg, border_color, node, passes_through, red, test_app},

@@ -21,8 +21,9 @@
 //! requested value, and the app applies it by inserting the new value on the widget. To let a widget
 //! update itself instead, add one of the observers
 //! [`slider_self_update`](bevy::ui_widgets::slider_self_update),
-//! [`checkbox_self_update`](bevy::ui_widgets::checkbox_self_update) or
-//! [`stepper_self_update`](stepper::stepper_self_update).
+//! [`checkbox_self_update`](bevy::ui_widgets::checkbox_self_update),
+//! [`stepper_self_update`](stepper::stepper_self_update) or
+//! [`item_grid_self_update`](item_grid::item_grid_self_update).
 //!
 //! **Keyboard focus.** To reach a widget with the Tab key, put it under a `TabGroup`. The focus ring
 //! is drawn with the widget's own `Outline` while the focus indicator is visible, so do not set an
@@ -97,7 +98,7 @@ use bevy::{
 /// | slider | [`SliderPlugin`] |
 /// | stepper | [`ButtonPlugin`] |
 /// | select | [`ListBoxPlugin`], [`MenuPlugin`], [`PopoverPlugin`], [`ScrollAreaPlugin`] |
-/// | item grid | [`ScrollAreaPlugin`], and what a tooltip needs for the tooltips of the items |
+/// | item grid | [`ButtonPlugin`], [`ScrollAreaPlugin`], and what a tooltip needs for the tooltips of the items |
 /// | text field | [`TextInputPlugin`] |
 /// | tooltip | [`PopoverPlugin`], and Bevy's picking for the pointer |
 ///

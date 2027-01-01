@@ -284,6 +284,14 @@ pub fn probe_theme() -> Theme {
                 frame: button_style(0.35),
                 image: tones(0.35, 0.3),
             },
+            selected: GridCellStyle {
+                frame: button_style(0.55),
+                image: tones(0.55, 0.3),
+            },
+            blocked: Some(GridCellStyle {
+                frame: button_style(0.65),
+                image: tones(0.65, 0.3),
+            }),
             empty: GridCellStyle {
                 frame: button_style(0.45),
                 image: tones(0.45, 0.3),

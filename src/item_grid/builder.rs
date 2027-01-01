@@ -2,6 +2,7 @@ use super::{
     components::{CellExtras, GridArea, GridCells, GridLayout, ItemGrid},
     image::ImageFit,
     item::{GridItem, GridItems},
+    selection::{GridSelection, SelectionMode},
 };
 use crate::{
     common::{ValueKey, spawner::spawner},
@@ -18,6 +19,8 @@ pub fn item_grid<V: ValueKey>() -> ItemGridBuilder<V> {
         layout: GridLayout::default(),
         fit: ImageFit::default(),
         items: Vec::new(),
+        mode: SelectionMode::default(),
+        selected: Vec::new(),
         extras: CellExtras::default(),
     }
 }
@@ -26,6 +29,8 @@ pub struct ItemGridBuilder<V: ValueKey> {
     layout: GridLayout,
     fit: ImageFit,
     items: Vec<GridItem<V>>,
+    mode: SelectionMode,
+    selected: Vec<V>,
     extras: CellExtras,
 }
 
@@ -79,6 +84,42 @@ impl<V: ValueKey> ItemGridBuilder<V> {
         self
     }
 
+    /// One item can be chosen. This is the default.
+    pub fn select_one(self) -> Self {
+        self.mode(SelectionMode::Single { required: false })
+    }
+
+    /// Like [`select_one`](Self::select_one), but the chosen item cannot be taken out. Nothing is chosen at first
+    /// unless [`selected`](Self::selected) says so.
+    pub fn select_one_required(self) -> Self {
+        self.mode(SelectionMode::Single { required: true })
+    }
+
+    /// `max` is at least one. At the limit, a press on another item sends [`SelectionRefused`](super::SelectionRefused).
+    pub fn select_up_to(self, max: usize) -> Self {
+        self.mode(SelectionMode::Multiple { max: Some(max) })
+    }
+
+    pub fn select_any(self) -> Self {
+        self.mode(SelectionMode::Multiple { max: None })
+    }
+
+    /// A press on an item sends [`GridItemActivated`](super::GridItemActivated) instead of choosing it.
+    pub fn no_selection(self) -> Self {
+        self.mode(SelectionMode::None)
+    }
+
+    fn mode(mut self, mode: SelectionMode) -> Self {
+        self.mode = mode;
+        self
+    }
+
+    /// The items chosen at first. Later changes are the app's to apply.
+    pub fn selected(mut self, keys: impl IntoIterator<Item = V>) -> Self {
+        self.selected = keys.into_iter().collect();
+        self
+    }
+
     /// Adds `bundle` to the entity of every cell. Can be called more than once.
     /// The bundle must not change the hierarchy (e.g. `ChildOf`): the grid owns its cells.
     pub fn cell_bundle(mut self, bundle: impl Bundle + Clone) -> Self {
@@ -92,7 +133,11 @@ impl<V: ValueKey> ItemGridBuilder<V> {
             self.layout,
             self.fit,
             self.extras,
+            self.mode,
             GridItems(self.items),
+            GridSelection {
+                keys: self.selected,
+            },
             Children::spawn(SpawnWith(|parent: &mut RelatedSpawner<ChildOf>| {
                 parent.spawn(GridArea).with_children(|area| {
                     area.spawn(GridCells);

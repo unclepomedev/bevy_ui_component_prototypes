@@ -1,5 +1,5 @@
 use super::{
-    components::{CellKind, GridCell, GridCount, ImageTint},
+    components::{Blocked, CellKind, GridCell, GridCount, ImageTint},
     image::GridImage,
     style::ItemGridMetrics,
 };
@@ -16,13 +16,15 @@ use bevy::{
     ecs::{query::QueryData, system::SystemParam},
     picking::hover::PickingInteraction,
     prelude::*,
-    ui::InteractionDisabled,
+    ui::{InteractionDisabled, Selected},
 };
 
 #[derive(QueryData)]
 #[query_data(mutable)]
 pub(super) struct CellRow {
     kind: &'static CellKind,
+    selected: Has<Selected>,
+    blocked: Has<Blocked>,
     interaction: &'static PickingInteraction,
     disabled: Has<InteractionDisabled>,
     bg: &'static mut BackgroundColor,
@@ -44,7 +46,9 @@ pub(super) fn paint_cells(
             continue;
         };
         let theme = lookup.for_entity(entity);
-        let style = theme.item_grid.cell(*cell.kind);
+        let style = theme
+            .item_grid
+            .cell(*cell.kind, cell.selected, cell.blocked);
         let state = VisualState::resolve(cell.interaction, false, cell.disabled);
         let look = style.frame.look(state, false);
 
@@ -71,12 +75,16 @@ pub(super) struct CellTargets<'w, 's> {
     changed: ChangedCells<'w, 's>,
     all: Query<'w, 's, Entity, With<GridCell>>,
     enabled: RemovedComponents<'w, 's, InteractionDisabled>,
+    deselected: RemovedComponents<'w, 's, Selected>,
+    unblocked: RemovedComponents<'w, 's, Blocked>,
 }
 
 impl CellTargets<'_, '_> {
     fn collect(&mut self, resync: bool) -> Vec<Entity> {
-        let enabled = drain_removed(&mut self.enabled);
-        pick_targets(resync, self.all.iter(), self.changed.iter(), enabled, [])
+        let mut removed = drain_removed(&mut self.enabled);
+        removed.extend(drain_removed(&mut self.deselected));
+        removed.extend(drain_removed(&mut self.unblocked));
+        pick_targets(resync, self.all.iter(), self.changed.iter(), removed, [])
     }
 }
 
@@ -90,6 +98,8 @@ type ChangedCells<'w, 's> = Query<
             Changed<CellKind>,
             Changed<PickingInteraction>,
             Added<InteractionDisabled>,
+            Added<Selected>,
+            Added<Blocked>,
         )>,
     ),
 >;

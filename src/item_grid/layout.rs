@@ -1,5 +1,5 @@
 use super::{
-    components::{GridCells, GridContents, GridLayout, ItemGrid},
+    components::{CellsOf, GridCells, GridContents, GridLayout, ItemGrid},
     style::{GridFrameStyle, ItemGridMetrics},
 };
 use crate::common::{
@@ -70,7 +70,7 @@ pub(super) fn sync_grid_layout(
     changed: Query<Entity, (With<ItemGrid>, Changed<GridContents>)>,
     all: Query<Entity, With<ItemGrid>>,
     mut frames: Query<FrameRow, With<ItemGrid>>,
-    children: Query<&Children>,
+    cells: CellsOf,
     mut holders: Query<&mut Node, (With<GridCells>, Without<ItemGrid>)>,
 ) {
     let targets = pick_targets(lookup.needs_resync(), all.iter(), changed.iter(), [], []);
@@ -83,10 +83,10 @@ pub(super) fn sync_grid_layout(
         let tracks = Tracks::new(frame.layout, items, &theme.item_grid_metrics);
 
         write_frame(&mut frame, tracks.size(), &theme.item_grid.frame);
-        let holder = children
-            .iter_descendants(entity)
-            .find(|part| holders.contains(*part));
-        if let Some(mut node) = holder.and_then(|holder| holders.get_mut(holder).ok()) {
+        if let Some(mut node) = cells
+            .holder(entity)
+            .and_then(|holder| holders.get_mut(holder).ok())
+        {
             node.set_if_neq(tracks.node());
         }
     }
