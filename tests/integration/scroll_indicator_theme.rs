@@ -11,7 +11,10 @@ use bevy::{
     ui::{ComputedNode, ScrollPosition},
     ui_widgets::ScrollArea,
 };
-use bevy_ui_component_prototypes::{GlobalTheme, scroll_indicator::scroll_indicator};
+use bevy_ui_component_prototypes::{
+    GlobalTheme,
+    scroll_indicator::{horizontal_scroll_indicator, scroll_indicator},
+};
 
 /// A node that has a scroll area and an indicator in it, the area first.
 struct Spot {
@@ -209,5 +212,135 @@ fn the_indicator_lets_the_pointer_through() {
     let spot = spawn_spot(&mut app);
     for part in [spot.track, spot.thumb] {
         assert!(passes_through(app.world().get::<Pickable>(part).unwrap()));
+    }
+}
+
+/// A node with an area that scrolls both ways, and an indicator for each of them.
+struct BothWays {
+    area: Entity,
+    vertical: Entity,
+    horizontal: Entity,
+}
+
+fn spawn_both_ways(app: &mut App) -> BothWays {
+    let world = app.world_mut();
+    let wrapper = world.spawn(Node::default()).id();
+    let node = Node {
+        overflow: Overflow::scroll(),
+        ..default()
+    };
+    BothWays {
+        area: world.spawn((node, ScrollArea, ChildOf(wrapper))).id(),
+        vertical: world.spawn((scroll_indicator(), ChildOf(wrapper))).id(),
+        horizontal: world
+            .spawn((horizontal_scroll_indicator(), ChildOf(wrapper)))
+            .id(),
+    }
+}
+
+/// Like `measure`, with both axes: the area shows 200 x 100 of `content`.
+fn measure_both(app: &mut App, area: Entity, content: Vec2, offset: Vec2) {
+    app.world_mut().entity_mut(area).insert((
+        ComputedNode {
+            size: Vec2::new(200.0, 100.0),
+            content_size: content,
+            inverse_scale_factor: 1.0,
+            ..default()
+        },
+        ScrollPosition(offset),
+    ));
+}
+
+fn thumb_of(app: &App, track: Entity) -> Node {
+    node(app, app.world().get::<Children>(track).unwrap()[0])
+}
+
+#[test]
+fn a_horizontal_indicator_lies_along_the_bottom_edge() {
+    let mut app = test_app();
+    let spot = spawn_both_ways(&mut app);
+    measure_both(&mut app, spot.area, Vec2::new(400.0, 100.0), Vec2::ZERO);
+
+    app.update();
+
+    let metrics = probe_theme().scroll_indicator_metrics;
+    let track = node(&app, spot.horizontal);
+    let inset = Val::Px(metrics.inset);
+    assert_eq!(track.display, Display::Flex);
+    assert_eq!(track.height, Val::Px(metrics.width));
+    assert_eq!(
+        (track.left, track.right, track.bottom),
+        (inset, inset, inset)
+    );
+    assert_eq!((track.top, track.width), (Val::Auto, Val::Auto));
+}
+
+#[test]
+fn the_horizontal_thumb_moves_with_the_horizontal_scroll_position() {
+    let mut app = test_app();
+    let spot = spawn_both_ways(&mut app);
+    measure_both(
+        &mut app,
+        spot.area,
+        Vec2::new(400.0, 100.0),
+        Vec2::new(100.0, 0.0),
+    );
+
+    app.update();
+
+    // The track is 200 - 2 * 3 long, and half of it is the thumb. It is halfway through the other half.
+    let thumb = thumb_of(&app, spot.horizontal);
+    assert_eq!(thumb.width, Val::Px(97.0));
+    assert_eq!(thumb.left, Val::Px(48.5));
+    assert_eq!(thumb.height, Val::Percent(100.0));
+}
+
+#[test]
+fn only_the_axis_that_does_not_fit_shows_its_indicator() {
+    let mut app = test_app();
+    let spot = spawn_both_ways(&mut app);
+
+    measure_both(&mut app, spot.area, Vec2::new(400.0, 100.0), Vec2::ZERO);
+    app.update();
+    assert_eq!(display(&app, spot.horizontal), Display::Flex);
+    assert_eq!(display(&app, spot.vertical), Display::None);
+
+    measure_both(&mut app, spot.area, Vec2::new(200.0, 400.0), Vec2::ZERO);
+    app.update();
+    assert_eq!(display(&app, spot.horizontal), Display::None);
+    assert_eq!(display(&app, spot.vertical), Display::Flex);
+    // Alone, it is as long as it is without the other one.
+    assert_eq!(
+        node(&app, spot.vertical).bottom,
+        Val::Px(probe_theme().scroll_indicator_metrics.inset)
+    );
+}
+
+#[test]
+fn two_indicators_leave_the_corner_between_them_empty() {
+    let mut app = test_app();
+    let spot = spawn_both_ways(&mut app);
+    let end = Vec2::new(200.0, 300.0);
+    measure_both(&mut app, spot.area, Vec2::new(400.0, 400.0), end);
+
+    app.update();
+
+    let metrics = probe_theme().scroll_indicator_metrics;
+    let gap = 2.0 * metrics.inset + metrics.width;
+    assert_eq!(node(&app, spot.vertical).bottom, Val::Px(gap));
+    assert_eq!(node(&app, spot.horizontal).right, Val::Px(gap));
+    // Scrolled to the end, each thumb ends where its shorter track ends.
+    let (vertical, horizontal) = (
+        thumb_of(&app, spot.vertical),
+        thumb_of(&app, spot.horizontal),
+    );
+    for (start, length, visible) in [
+        (vertical.top, vertical.height, 100.0),
+        (horizontal.left, horizontal.width, 200.0),
+    ] {
+        let (Val::Px(start), Val::Px(length)) = (start, length) else {
+            panic!("the thumb is placed in pixels");
+        };
+        assert!((start + length - (visible - metrics.inset - gap)).abs() < 1e-4);
     }
 }
