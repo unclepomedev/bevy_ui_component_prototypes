@@ -40,10 +40,8 @@ pub(crate) fn box_node(fit: ImageFit, size: Option<Vec2>) -> Node {
     }
 }
 
-/// `size` is `None` while the image is loading.
-///
 /// No `NodeImageMode` keeps the proportions within a box, so the layout does: the image takes the width, and
-/// `max_height` makes it narrower. Do not add a `max_width`, which breaks the ratio.
+/// `max_height` makes it narrower. Do not add a `max_width`, which breaks the ratio. `size` is `None` while the image is loading.
 pub(crate) fn image_node(fit: ImageFit, size: Option<Vec2>) -> Node {
     match fit {
         ImageFit::Contain | ImageFit::Original => Node {

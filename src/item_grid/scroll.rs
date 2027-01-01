@@ -1,5 +1,6 @@
 use super::components::{GridArea, GridCells, ItemGrid};
 use bevy::{picking::events::PointerScroll, prelude::*, ui::ScrollPosition};
+use std::mem::take;
 
 /// Decides what a wheel turn does before the scroll area sees it.
 ///
@@ -38,7 +39,7 @@ pub(super) fn route_wheel(
 fn turn_sideways(scroll: &mut PointerScroll) {
     // Some systems do it themselves while Shift is held.
     if scroll.x == 0.0 {
-        scroll.x = std::mem::take(&mut scroll.y);
+        scroll.x = take(&mut scroll.y);
     }
 }
 

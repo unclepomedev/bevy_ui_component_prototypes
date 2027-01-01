@@ -90,9 +90,7 @@ impl<V: ValueKey> GridItem<V> {
 }
 
 /// The items of an [`ItemGrid`](super::ItemGrid). Insert it on the grid to change them, with the same `V` the grid was
-/// built with.
-///
-/// The keys must differ from each other. For two stacks of the same item, use what tells the stacks apart.
+/// built with. The keys must differ from each other. For two stacks of the same item, use what tells the stacks apart.
 #[derive(Component)]
 #[require(GridRequests = GridRequests::of::<V>())]
 #[component(immutable, on_insert = show_items::<V>)]
