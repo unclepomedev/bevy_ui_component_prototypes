@@ -1,11 +1,18 @@
 use super::{
     image::ImageFit,
     item::CellContent,
+    navigate::{GridCursor, GridNavigation},
     selection::{ChosenCells, SelectionMode},
+    tracks::Tracks,
 };
-use crate::common::{focus::hidden_outline, picking::pass_through, spawner::BundleSpawner};
+use crate::common::{
+    focus::{FocusTarget, hidden_outline},
+    picking::pass_through,
+    spawner::BundleSpawner,
+};
 use bevy::{
     ecs::system::SystemParam,
+    input_focus::tab_navigation::TabIndex,
     picking::hover::PickingInteraction,
     prelude::*,
     ui::Selectable,
@@ -20,6 +27,10 @@ use bevy::{
 /// `source`, and the app applies it by inserting the [`GridSelection`](super::GridSelection) it carries. What can be
 /// chosen is up to the [`SelectionMode`]. Empty and disabled cells cannot.
 ///
+/// Tab goes to one cell, and the arrow keys, Home, End, PageUp and PageDown go on from there: see [`GridNavigation`].
+///
+/// Insert `InteractionDisabled` on this entity to disable the whole grid. The wheel still scrolls it.
+///
 /// **Size.** The frame is as large as its cells need. Where its parent has less room it gets smaller, and the cells
 /// scroll; they never change their size. A parent that grows with its content sets no limit: give that parent a size,
 /// or the grid a [`frame_height`](super::ItemGridBuilder::frame_height).
@@ -33,6 +44,9 @@ use bevy::{
     CellExtras,
     SelectionMode,
     ChosenCells,
+    GridCursor,
+    GridNavigation,
+    Tracks,
     BackgroundColor = BackgroundColor(Color::NONE),
     BorderColor = BorderColor::all(Color::NONE),
     Node = frame_node()
@@ -98,6 +112,8 @@ pub(crate) struct GridCells;
     Selectable,
     CellKind,
     ImageTint,
+    FocusTarget,
+    TabIndex(-1),
     PickingInteraction,
     Outline = hidden_outline(),
     BackgroundColor = BackgroundColor(Color::NONE),

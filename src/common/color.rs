@@ -16,6 +16,7 @@ pub(crate) const PRIMARY_PRESSED: Color = Color::srgb(0.55, 0.20, 0.18);
 pub(crate) const AFFIRM_NORMAL: Color = Color::srgb(0.18, 0.52, 0.48);
 pub(crate) const AFFIRM_HOVERED: Color = Color::srgb(0.26, 0.66, 0.60);
 pub(crate) const AFFIRM_PRESSED: Color = Color::srgb(0.12, 0.40, 0.37);
+pub(crate) const AFFIRM_DISABLED: Color = Color::srgb(0.15, 0.27, 0.26);
 
 // Danger (red) ===========
 pub(crate) const DANGER_NORMAL: Color = Color::srgb(0.66, 0.20, 0.18);

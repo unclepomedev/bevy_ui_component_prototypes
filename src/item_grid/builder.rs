@@ -2,6 +2,7 @@ use super::{
     components::{CellExtras, GridArea, GridCells, GridLayout, ItemGrid},
     image::ImageFit,
     item::{GridItem, GridItems},
+    navigate::GridNavigation,
     selection::{GridSelection, SelectionMode},
 };
 use crate::{
@@ -20,6 +21,7 @@ pub fn item_grid<V: ValueKey>() -> ItemGridBuilder<V> {
         fit: ImageFit::default(),
         items: Vec::new(),
         mode: SelectionMode::default(),
+        navigation: GridNavigation::default(),
         selected: Vec::new(),
         extras: CellExtras::default(),
     }
@@ -30,6 +32,7 @@ pub struct ItemGridBuilder<V: ValueKey> {
     fit: ImageFit,
     items: Vec<GridItem<V>>,
     mode: SelectionMode,
+    navigation: GridNavigation,
     selected: Vec<V>,
     extras: CellExtras,
 }
@@ -120,6 +123,11 @@ impl<V: ValueKey> ItemGridBuilder<V> {
         self
     }
 
+    pub fn navigation(mut self, navigation: GridNavigation) -> Self {
+        self.navigation = navigation;
+        self
+    }
+
     /// Adds `bundle` to the entity of every cell. Can be called more than once.
     /// The bundle must not change the hierarchy (e.g. `ChildOf`): the grid owns its cells.
     pub fn cell_bundle(mut self, bundle: impl Bundle + Clone) -> Self {
@@ -134,6 +142,7 @@ impl<V: ValueKey> ItemGridBuilder<V> {
             self.fit,
             self.extras,
             self.mode,
+            self.navigation,
             GridItems(self.items),
             GridSelection {
                 keys: self.selected,

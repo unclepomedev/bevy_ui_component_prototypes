@@ -4,8 +4,8 @@ use crate::{
     common::{
         StateColors,
         color::{
-            AFFIRM_HOVERED, AFFIRM_NORMAL, AFFIRM_PRESSED, BG_HOVERED, BG_NORMAL, BG_PRESSED,
-            BORDER, DISABLED,
+            AFFIRM_DISABLED, AFFIRM_HOVERED, AFFIRM_NORMAL, AFFIRM_PRESSED, BG_HOVERED, BG_NORMAL,
+            BG_PRESSED, BORDER, DISABLED,
         },
     },
 };
@@ -66,6 +66,12 @@ impl ItemGridStyle {
 
 impl Default for ItemGridStyle {
     fn default() -> Self {
+        let mut selected = cell_style(
+            Color::WHITE,
+            [AFFIRM_NORMAL, AFFIRM_HOVERED, AFFIRM_PRESSED],
+        );
+        // A disabled grid still tells what is chosen.
+        selected.frame.bg.disabled = AFFIRM_DISABLED;
         Self {
             frame: GridFrameStyle {
                 bg: BG_NORMAL,
@@ -73,10 +79,7 @@ impl Default for ItemGridStyle {
                 shape: GridFrameShape::default(),
             },
             item: cell_style(Color::WHITE, [BG_PRESSED, BG_HOVERED, BG_PRESSED]),
-            selected: cell_style(
-                Color::WHITE,
-                [AFFIRM_NORMAL, AFFIRM_HOVERED, AFFIRM_PRESSED],
-            ),
+            selected,
             // There is nothing to choose in these, so the pointer changes nothing.
             blocked: Some(cell_style(
                 Color::srgba(1.0, 1.0, 1.0, 0.6),

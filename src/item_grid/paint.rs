@@ -1,11 +1,12 @@
 use super::{
-    components::{Blocked, CellKind, GridCell, GridCount, ImageTint},
+    components::{Blocked, CellKind, GridCell, GridCount, ImageTint, ItemGrid},
     image::GridImage,
     style::ItemGridMetrics,
 };
 use crate::{
     button::{ButtonIcon, ButtonParts, ButtonShape, write_button_colors},
     common::{
+        focus::FocusRingTracker,
         layout::write_changed,
         state::VisualState,
         style_targets::{drain_removed, pick_targets},
@@ -36,12 +37,14 @@ pub(super) struct CellRow {
 
 pub(super) fn paint_cells(
     mut lookup: ThemeLookup,
+    mut focus: CellFocus,
     mut targets: CellTargets,
     // Without the icon, which `ButtonParts` writes a `Node` of its own to.
     mut cells: Query<CellRow, (With<GridCell>, Without<ButtonIcon>)>,
     mut parts: ButtonParts,
 ) {
-    for entity in targets.collect(lookup.needs_resync()) {
+    let (focused, moved) = focus.update();
+    for entity in targets.collect(lookup.needs_resync(), moved) {
         let Ok(mut cell) = cells.get_mut(entity) else {
             continue;
         };
@@ -49,8 +52,13 @@ pub(super) fn paint_cells(
         let style = theme
             .item_grid
             .cell(*cell.kind, cell.selected, cell.blocked);
-        let state = VisualState::resolve(cell.interaction, false, cell.disabled);
-        let look = style.frame.look(state, false);
+        let is_focused = focused == Some(entity);
+        let state = VisualState::resolve(cell.interaction, is_focused, cell.disabled);
+        let mut look = style.frame.look(state, is_focused);
+        if is_focused {
+            // `look` leaves the ring out for a disabled button. But the arrows stop on a disabled cell.
+            look.ring = style.frame.focus_ring;
+        }
 
         write_button_colors(&look, &mut cell.bg, &mut cell.border, &mut cell.outline);
         let want = cell_part(&style.frame.shape, &theme.item_grid_metrics);
@@ -58,6 +66,27 @@ pub(super) fn paint_cells(
         cell.tint.set_if_neq(ImageTint(style.image.pick(state)));
         // No metrics: the texts and the icons of the app keep their sizes.
         parts.paint(entity, &style.frame, &look, None, theme);
+    }
+}
+
+#[derive(SystemParam)]
+pub(super) struct CellFocus<'w, 's> {
+    ring: FocusRingTracker<'w, 's>,
+    parents: Query<'w, 's, &'static ChildOf>,
+    disabled_grids: Query<'w, 's, (), (With<ItemGrid>, With<InteractionDisabled>)>,
+}
+
+impl CellFocus<'_, '_> {
+    /// Like [`FocusRingTracker::update`], without a cell of a disabled grid.
+    fn update(&mut self) -> (Option<Entity>, Vec<Entity>) {
+        let (focused, moved) = self.ring.update();
+        let focused = focused.filter(|cell| {
+            !self
+                .parents
+                .iter_ancestors(*cell)
+                .any(|ancestor| self.disabled_grids.contains(ancestor))
+        });
+        (focused, moved)
     }
 }
 
@@ -80,11 +109,17 @@ pub(super) struct CellTargets<'w, 's> {
 }
 
 impl CellTargets<'_, '_> {
-    fn collect(&mut self, resync: bool) -> Vec<Entity> {
+    fn collect(&mut self, resync: bool, focus_moved: Vec<Entity>) -> Vec<Entity> {
         let mut removed = drain_removed(&mut self.enabled);
         removed.extend(drain_removed(&mut self.deselected));
         removed.extend(drain_removed(&mut self.unblocked));
-        pick_targets(resync, self.all.iter(), self.changed.iter(), removed, [])
+        pick_targets(
+            resync,
+            self.all.iter(),
+            self.changed.iter(),
+            removed,
+            focus_moved,
+        )
     }
 }
 

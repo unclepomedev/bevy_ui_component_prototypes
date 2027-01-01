@@ -4,27 +4,36 @@ use super::{
     },
     content::fill_cell,
     image::ImageFit,
+    navigate::GridCursor,
     selection::{ChosenCells, SelectionMode},
 };
-use bevy::{ecs::query::QueryData, prelude::*, ui::Selected};
+use bevy::{
+    ecs::query::QueryData,
+    input_focus::{FocusCause, InputFocus},
+    prelude::*,
+    ui::Selected,
+};
 
 #[derive(QueryData)]
+#[query_data(mutable)]
 pub(super) struct GridRow {
     entity: Entity,
     contents: &'static GridContents,
     layout: &'static GridLayout,
     fit: &'static ImageFit,
     extras: &'static CellExtras,
+    cursor: &'static mut GridCursor,
 }
 
 /// Brings the cells of each grid whose items changed in line with them. The cells that are there already are kept, so
-/// that the hover and what the app put on them stay.
+/// that the focus, the hover and what the app put on them stay.
 pub(super) fn sync_cells(
-    grids: Query<GridRow, (With<ItemGrid>, Changed<GridContents>)>,
+    mut grids: Query<GridRow, (With<ItemGrid>, Changed<GridContents>)>,
     cells: CellsOf,
+    mut focus: Option<ResMut<InputFocus>>,
     mut commands: Commands,
 ) {
-    for grid in &grids {
+    for mut grid in &mut grids {
         let Some(holder) = cells.holder(grid.entity) else {
             continue;
         };
@@ -40,9 +49,27 @@ pub(super) fn sync_cells(
             let content = items.get(index).cloned().unwrap_or_default();
             commands.entity(cell).queue(fill_cell(content, *grid.fit));
         }
-        for surplus in cells.iter().skip(count) {
-            commands.entity(*surplus).despawn();
+        let last = count - 1;
+        if grid.cursor.index > last {
+            grid.cursor.index = last;
         }
+        let surplus = cells.get(count..).unwrap_or_default();
+        if let Some(focus) = &mut focus {
+            leave_surplus(focus, surplus, cells.get(last));
+        }
+        for cell in surplus {
+            commands.entity(*cell).despawn();
+        }
+    }
+}
+
+fn leave_surplus(focus: &mut InputFocus, surplus: &[Entity], last: Option<&Entity>) {
+    if focus
+        .get()
+        .is_some_and(|focused| surplus.contains(&focused))
+        && let Some(last) = last
+    {
+        focus.set(*last, FocusCause::Navigated);
     }
 }
 

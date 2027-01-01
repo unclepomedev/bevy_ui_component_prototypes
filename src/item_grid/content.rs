@@ -10,7 +10,7 @@ use crate::{
     common::{picking::pass_through, spawner::BundleSpawner},
     tooltip::Tooltip,
 };
-use bevy::{ecs::relationship::RelatedSpawner, prelude::*, ui::InteractionDisabled};
+use bevy::{ecs::relationship::RelatedSpawner, prelude::*};
 
 type Parent<'w> = RelatedSpawner<'w, ChildOf>;
 
@@ -45,11 +45,6 @@ fn write_state(cell: &mut EntityWorldMut, content: &CellContent) {
         CellBody::Empty => CellKind::Empty,
         CellBody::Image(_) | CellBody::Bundle(_) => CellKind::Item,
     });
-    if content.disabled {
-        cell.insert(InteractionDisabled);
-    } else {
-        cell.remove::<InteractionDisabled>();
-    }
     if let Some(tooltip) = content.tooltip.clone() {
         cell.insert((tooltip, ManagedTooltip));
     } else if cell.contains::<ManagedTooltip>() {
