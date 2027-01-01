@@ -275,6 +275,19 @@ fn a_page_is_as_many_rows_as_the_frame_shows() {
 }
 
 #[test]
+fn a_page_of_rows_without_a_height_goes_to_the_last_row() {
+    let mut rig = rig(eight_by_six()
+        .cell_size(50.0, 0.0)
+        .gap(0.0)
+        .frame_height(px(200)));
+    rig.focus(10, true);
+
+    rig.press(KeyCode::PageDown);
+
+    assert_eq!(rig.focused(), Some(42));
+}
+
+#[test]
 fn other_keys_go_on() {
     let mut rig = rig(eight_by_six());
     rig.focus(0, true);
@@ -493,6 +506,38 @@ fn a_disabled_grid_takes_no_press_no_key_and_no_tab() {
     assert!(rig.sent().edges.is_empty());
     assert_eq!(rig.focused(), Some(3));
     assert_eq!(outline(&rig.app, entity).color, Color::NONE);
+}
+
+// The cells follow the grid at the end of the frame, and a press may come before that.
+#[test]
+fn a_grid_disabled_in_this_frame_takes_no_press() {
+    let mut rig = rig(eight_by_six());
+    let entity = rig.cells()[3];
+
+    let grid = rig.grid;
+    rig.app
+        .world_mut()
+        .entity_mut(grid)
+        .insert(InteractionDisabled);
+    rig.app.world_mut().trigger(Activate { entity });
+    rig.settle();
+
+    assert!(rig.sent().requests.is_empty());
+}
+
+// The cell is disabled all along, so nothing but the ring changes on it.
+#[test]
+fn the_ring_on_a_disabled_item_goes_and_comes_back_with_the_grid() {
+    let mut rig = rig(item_grid().item(icon(0).disabled(true)));
+    rig.focus(0, true);
+    let cell = rig.cells()[0];
+    let ring = outline(&rig.app, cell);
+
+    rig.disable(true);
+    assert_eq!(outline(&rig.app, cell).color, Color::NONE);
+
+    rig.disable(false);
+    assert_eq!(outline(&rig.app, cell), ring);
 }
 
 #[test]

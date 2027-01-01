@@ -101,6 +101,8 @@ type Grids<'w, 's> = Query<
         &'static ChosenCells,
         &'static GridRequests,
     ),
+    // The cells of a grid that was just disabled are not disabled yet.
+    Without<InteractionDisabled>,
 >;
 
 pub(super) fn on_activate(

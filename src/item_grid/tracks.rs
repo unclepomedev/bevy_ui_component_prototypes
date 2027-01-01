@@ -49,10 +49,11 @@ impl Tracks {
         }
     }
 
-    /// How many whole rows fit in `height`, at least one.
+    /// How many whole rows fit in `height`: at least one, and at most all of them.
     pub(crate) fn rows_in(&self, height: f32) -> usize {
         let inside = height - 2.0 * self.padding + self.gap;
-        (inside / (self.cell.y + self.gap)).floor().max(1.0) as usize
+        let fitting = (inside / (self.cell.y + self.gap)).floor().max(1.0) as usize;
+        fitting.min(self.rows)
     }
 
     /// The offset nearest to `offset` at which an area of the size `visible` shows the whole cell at `index`.
@@ -96,6 +97,7 @@ mod tests {
         assert_eq!(TRACKS.rows_in(145.0), 3);
         assert_eq!(TRACKS.rows_in(10.0), 1);
         assert_eq!(TRACKS.rows_in(0.0), 1);
+        assert_eq!(TRACKS.rows_in(1000.0), 4);
     }
 
     #[test]

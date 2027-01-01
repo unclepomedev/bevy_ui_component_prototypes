@@ -74,19 +74,24 @@ pub(super) struct CellFocus<'w, 's> {
     ring: FocusRingTracker<'w, 's>,
     parents: Query<'w, 's, &'static ChildOf>,
     disabled_grids: Query<'w, 's, (), (With<ItemGrid>, With<InteractionDisabled>)>,
+    last: Local<'s, Option<Entity>>,
 }
 
 impl CellFocus<'_, '_> {
     /// Like [`FocusRingTracker::update`], without a cell of a disabled grid.
     fn update(&mut self) -> (Option<Entity>, Vec<Entity>) {
-        let (focused, moved) = self.ring.update();
+        let (focused, _) = self.ring.update();
         let focused = focused.filter(|cell| {
             !self
                 .parents
                 .iter_ancestors(*cell)
                 .any(|ancestor| self.disabled_grids.contains(ancestor))
         });
-        (focused, moved)
+        let previous = std::mem::replace(&mut *self.last, focused);
+        if previous == focused {
+            return (focused, Vec::new());
+        }
+        (focused, previous.into_iter().chain(focused).collect())
     }
 }
 
